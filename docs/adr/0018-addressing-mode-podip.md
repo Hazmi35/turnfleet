@@ -30,8 +30,8 @@ ADR 4).
 pool, in a pod with `hostNetwork: false`. The relay binds and advertises the
 address the pod itself holds.
 
-**Where the address comes from.** The operator declares the reserved addresses
-on the relay node, in the annotation
+**Where the address comes from.** The cluster administrator declares the
+reserved addresses on the relay node, in the annotation
 
 ```
 turnfleet.hzmi.dev/relay-pod-addresses: "203.0.113.21/24, 203.0.113.22/24"
@@ -41,9 +41,9 @@ one entry per relay, each optionally with the prefix length its attachment
 should ask its IPAM for. The declaration is per node and not in the pool spec,
 and that is what separates this mode from `ExternalIPPool`. There the address
 must already be attached to the node, and the pool only names it. Here the
-operator reserves an address for a pod, and the pod is where it lands. The
-operator owns the IPAM: the operator attaches the addresses, routes them and
-opens the ingress rules, so the operator declares them.
+administrator reserves an address for a pod, and the pod is where it lands. The
+administrator owns the IPAM: the administrator attaches the addresses, routes
+them and opens the ingress rules, so the administrator declares them.
 
 **Why the address is declared, not observed.** A relay's identity is
 `(address, portRange)` and its pod name is the hash of that identity. An
@@ -73,7 +73,8 @@ the `NetworkAttachmentDefinition` cannot portably yield the address a given pod
 will own. `azure-ipam` and SR-IOV attachments declare no addresses at all. A
 macvlan attachment may use a `host-local` or `whereabouts` range, whose
 allocation depends on the node and on what is already taken. So the address the
-operator declares is the planning input, and the pod's own report is the check.
+administrator declares is the planning input, and the pod's own report is the
+check.
 
 **The read-back.** The controller reads the address the scheduled pod actually
 holds. When the pool names an attachment, it reads the attachment's entry in
@@ -113,16 +114,16 @@ What the mode forbids:
   and multicast. A peer could not reach them even with every firewall open. A
   private address (RFC 1918), a carrier-grade NAT address (RFC 6598) or an IPv6
   unique local address (RFC 4193) is not refused. Whether the peers route it
-  is the operator's judgement. A hub-and-spoke cluster whose pod CIDR is peered
-  while the node subnet is not routes one. The external vantage point (ADR 7) is
-  what proves it.
+  is the administrator's judgement. A hub-and-spoke cluster whose pod CIDR is
+  peered while the node subnet is not routes one. The external vantage point
+  (ADR 7) is what proves it.
 
 ## Consequences
 
-* Prerequisites the cluster operator owns and the controller does not create:
-  per-address ingress rules (NSG or security group), a routable pod network,
-  and reserved or static IPAM. Without stable IPAM the pod comes up on another
-  address and the relay drains in a loop. The events and the
+* Prerequisites the cluster administrator owns and the controller does not
+  create: per-address ingress rules (NSG or security group), a routable pod
+  network, and reserved or static IPAM. Without stable IPAM the pod comes up
+  on another address and the relay drains in a loop. The events and the
   `PodAddressUnusable` condition are what makes that visible, and the fix is
   IPAM, not the controller.
 * An IPAM that ignores the `ips` request (azure-ipam, SR-IOV with

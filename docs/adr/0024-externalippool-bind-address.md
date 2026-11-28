@@ -120,13 +120,13 @@ status field. The state is also visible where it matters: the relay that loses
 cannot bind, and its probe fails. The webhook already refuses the case inside
 one pool. `docs/limitations.md` records the gap.
 
-## What the cluster operator still owns on a cloud
+## What the cluster administrator still owns on a cloud
 
-`bindAddress` is the declaration. The cluster operator has to make it true, and
-does so before the pool is created. The controller does not attach, detach or
-configure addresses. #89 tracks a provider path, and #90, #91 and #92 are the
-AWS, Azure and GCP sub-issues. The #11 spike on EKS is the worked example of
-what that includes:
+`bindAddress` is the declaration. The cluster administrator has to make it
+true, and does so before the pool is created. The controller does not attach,
+detach or configure addresses. #89 tracks a provider path, and #90, #91 and
+#92 are the AWS, Azure and GCP sub-issues. The #11 spike on EKS is the worked
+example of what that includes:
 
 * **Attaching the public address** to the instance, and the private address it
   maps to.
@@ -171,8 +171,8 @@ or a CNI that fills the node's interfaces.
 
 * **Decide on the node, as in ADR 23.** There the node reports an `ExternalIP`
   and an `InternalIP`, and only an interface listing tells which one it holds.
-  Here the operator declares the address. The private address that goes with it
-  is not in the node's status at all. The declared pair is the fact.
+  Here the administrator declares the address. The private address that goes
+  with it is not in the node's status at all. The declared pair is the fact.
 * **Validate in the webhook only.** `config/default` and the chart deploy no
   webhook, and a bad value then reached the renderer. Its error stopped the
   whole pool. The CRD rules and the planner's skip cover that install.
@@ -193,8 +193,8 @@ or a CNI that fills the node's interfaces.
 
 ## Consequences
 
-* A pool can name an Elastic IP or its equivalent. The operator still attaches
-  and configures it.
+* A pool can name an Elastic IP or its equivalent. The administrator still
+  attaches and configures it.
 * Existing pools do not change: with no `bindAddress` the configuration, its
   hash and the relay's identity are what they were.
 * Issue #11 said a changed bind address "does not drain" the relay. It does:

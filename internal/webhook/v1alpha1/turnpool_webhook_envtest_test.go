@@ -59,7 +59,7 @@ var _ = Describe("TURNPool admission through the API server", func() {
 			Expect(k8sClient.Get(ctx, key(name), pool)).To(Succeed())
 
 			Expect(pool.Spec.PeerPolicy).NotTo(BeNil(),
-				"the denylist must be materialised so operators can see what a relay may reach")
+				"the denylist must be materialised so administrators can see what a relay may reach")
 			Expect(pool.Spec.PeerPolicy.DeniedCIDRs).To(Equal(relay.DefaultDeniedCIDRs()))
 			Expect(pool.Spec.DrainTimeout).NotTo(BeNil())
 			Expect(pool.Spec.Probe).NotTo(BeNil())
@@ -246,10 +246,10 @@ var _ = Describe("TURNPool admission through the API server", func() {
 
 		It("admits a pool whose nodes declare private addresses", func() {
 			// Admission refuses only what cannot work at all. A private,
-			// carrier-grade NAT or IPv6 unique local address is the operator's
-			// judgement. A hub-and-spoke cluster whose pod CIDR is peered,
-			// while the node subnet is not, can still route it. The external
-			// vantage point (ADR 7) is what proves reachability.
+			// carrier-grade NAT or IPv6 unique local address is the
+			// administrator's judgement. A hub-and-spoke cluster whose pod CIDR
+			// is peered, while the node subnet is not, can still route it. The
+			// external vantage point (ADR 7) is what proves reachability.
 			createDeclaringNode("podip-node-private", "10.0.0.5/24,100.64.0.5/10,fd00::5/64")
 			pool := newPodIPPool("admission-podip-private", "")
 			Expect(k8sClient.Create(ctx, pool)).To(Succeed())

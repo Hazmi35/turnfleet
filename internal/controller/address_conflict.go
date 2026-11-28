@@ -201,8 +201,8 @@ func compareConflicts(a, b addressConflict) int {
 }
 
 // describeConflicts is the condition message for a list of overlaps. It names
-// the other pool and its ports, which is what an operator needs to act: move
-// this pool or move that one.
+// the other pool and its ports, which is what an administrator needs to act:
+// move this pool or move that one.
 func describeConflicts(conflicts []addressConflict) string {
 	parts := make([]string, 0, len(conflicts))
 	for _, conflict := range conflicts {

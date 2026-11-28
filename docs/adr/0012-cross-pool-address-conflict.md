@@ -16,10 +16,10 @@ addressing would collide.
 Across pools there was nothing. ADR 1 recorded that as a known limitation,
 because a validating webhook sees one object. The other pool may not exist yet,
 may be mid-edit, and the cache the webhook could read is not a trustworthy
-picture of the cluster. The limitation asked the operator to use distinct
-addresses or disjoint ranges, and nothing detected a violation, which is the
-part that matters. The failure was silent: both pools reported `Ready` while
-they served less than the sum of their relays.
+picture of the cluster. The limitation asked the cluster administrator to use
+distinct addresses or disjoint ranges, and nothing detected a violation, which
+is the part that matters. The failure was silent: both pools reported `Ready`
+while they served less than the sum of their relays.
 
 ## Decision
 
@@ -50,7 +50,7 @@ address's capacity is then divided rather than multiplied
 
 **Both conditions.** A conflict raises `AddressConflict` (new, abnormal-true)
 and `Degraded`, both through `meta.SetStatusCondition`, both naming the other
-pool and its ports. `Degraded` is the pool-level fact an operator already
+pool and its ports. `Degraded` is the pool-level fact an administrator already
 watches; `AddressConflict` is the specific cause. Status stays derived: nothing
 about another pool is cached, and no spec field carries the answer.
 
@@ -71,7 +71,7 @@ watch already has.
 
 **Rejected, not resolved.** The controller reports; it does not move relays to
 avoid the conflict. Picking which pool gives way is a capacity decision only the
-cluster operator can make, and the condition names both sides.
+cluster administrator can make, and the condition names both sides.
 
 ## Consequences
 
@@ -85,7 +85,7 @@ cluster operator can make, and the condition names both sides.
 * Cost is one cached List of TURNPools per reconcile of a pool that holds at
   least one relay. It also adds one watch, whose handler only fires when a
   pool's held identities change.
-* The operator's move is bounded by immutability: `relayPortRange` and
+* The administrator's move is bounded by immutability: `relayPortRange` and
   addressing mode cannot change in place. Clearing a conflict means removing a
   declared address (`ExternalIPPool`) or creating a new pool. The condition
   message names the pool to move.

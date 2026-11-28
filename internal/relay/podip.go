@@ -22,9 +22,9 @@ import (
 //
 // The declaration is on the node, not in the pool spec, and that is what
 // separates the mode from ExternalIPPool. There the address must already be
-// attached to the node, and the pool only names it. Here the cluster operator
-// reserves the address for a pod and says so where the address lives. The
-// cluster operator owns the IPAM; the controller does not.
+// attached to the node, and the pool only names it. Here the cluster
+// administrator reserves the address for a pod and says so where the address
+// lives. The cluster administrator owns the IPAM; the controller does not.
 const PodAddressesAnnotation = "turnfleet.hzmi.dev/relay-pod-addresses"
 
 // PodAddress decodes a declared PodIP address: the bare address a relay binds
@@ -74,12 +74,12 @@ func PodIPAttachmentParts(ref, poolNamespace string) (namespace, name string, ok
 // balancer is in the path. The address therefore has to be one a peer's network
 // can route to on its own.
 //
-// Whether it is routable is the operator's judgement, and the external vantage
-// point (docs/adr/0007-probe-vantage-point.md) proves it. An address inside a
-// private range (RFC 1918) is legal when the peers route it. So is one in the
-// carrier-grade NAT range (RFC 6598) or an IPv6 unique local range (RFC 4193).
-// That happens in a hub-and-spoke cluster whose pod CIDR is peered while the
-// node subnet is not.
+// Whether it is routable is the administrator's judgement, and the external
+// vantage point (docs/adr/0007-probe-vantage-point.md) proves it. An address
+// inside a private range (RFC 1918) is legal when the peers route it. So is
+// one in the carrier-grade NAT range (RFC 6598) or an IPv6 unique local range
+// (RFC 4193). That happens in a hub-and-spoke cluster whose pod CIDR is peered
+// while the node subnet is not.
 //
 // This function therefore refuses only the addresses that cannot work at all
 // (unspecified, loopback, link-local unicast and multicast). Admitting one

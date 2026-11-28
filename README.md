@@ -53,9 +53,10 @@ Turnfleet removes the load balancer instead. It runs one relay per public
 address, each owning a disjoint port range. A packet sent to `(address, port)`
 reaches the one process that owns that port. The kernel on the node that binds
 the address delivers it. A purpose-built forwarder is possible. It would read
-the destination port and steer each packet to its owning relay. Operators run
-per-pod port ranges behind static destination NAT (DNAT) outside Kubernetes
-today. But such a forwarder has to rebuild what the kernel already provides:
+the destination port and steer each packet to its owning relay. Some
+deployments already put per-pod port ranges behind static destination NAT
+(DNAT) outside Kubernetes. But such a forwarder has to rebuild what the kernel
+already provides:
 
 * a health and drain-aware mapping that never silently drops an allocation's
   traffic;

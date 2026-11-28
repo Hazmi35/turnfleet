@@ -260,9 +260,9 @@ func TestIndividuallyRoutable(t *testing.T) {
 		}
 	}
 
-	// Each of these is a reason told to the operator, so the reason is checked
-	// too: it is what the rejection message names. These are the addresses that
-	// cannot work at all, however the peers are routed.
+	// Each of these is a reason told to the administrator, so the reason is
+	// checked too: it is what the rejection message names. These are the
+	// addresses that cannot work at all, however the peers are routed.
 	unroutable := map[string]string{
 		"169.254.169.254": "link-local",
 		"127.0.0.1":       "loopback",

@@ -28,7 +28,7 @@ same capacity as a UDP one. This is verified against the pinned image.
 
 The UDP port space is 65,536 ports in total. The node needs some of them for
 the listener ports, ephemeral traffic and anything else bound on that address.
-In practice operators use a few thousand to about 16,000 ports per address.
+In practice a few thousand to about 16,000 ports per address is typical.
 The API validates `1 <= start <= end <= 65535`, and the webhook rejects a range
 that leaves a relay no ports.
 
@@ -46,11 +46,11 @@ candidate then fails silently while every pod is healthy.
 Kubernetes Services cannot express a port range at all. `ServicePort` has a
 single `port`, and ranges exist only in NetworkPolicy. The relay range
 therefore cannot travel through a Service. A forwarder that maps each
-destination port to the relay that owns it can be built. Operators also run
-per-pod port ranges behind static destination NAT (DNAT) outside Kubernetes.
-Either way, a forwarding tier sits in the peer's path. ADR 3 excludes that
-tier. ADR 19 records what such a layer would have to do to replace the node.
-The findings are in `docs/adr/0003-service-port-ranges.md`.
+destination port to the relay that owns it can be built. Some deployments also
+put per-pod port ranges behind static destination NAT (DNAT) outside
+Kubernetes. Either way, a forwarding tier sits in the peer's path. ADR 3
+excludes that tier. ADR 19 records what such a layer would have to do to
+replace the node. The findings are in `docs/adr/0003-service-port-ranges.md`.
 
 The only correct scaling axis is therefore more relay addresses, each with
 its own port range, delivered without a load balancer.
@@ -71,9 +71,9 @@ That makes it usable on clusters whose nodes have no address a peer can route
 to (Azure Kubernetes Service with Cilium, and Multus secondary networks). See
 `docs/adr/0018-addressing-mode-podip.md`. Its per-address ingress rules,
 routable pod network and stable IP address management (IPAM) are prerequisites
-the operator owns. A private address is allowed: admission refuses only the
-addresses that cannot work at all. Making it routable from the peers is
-therefore the operator's responsibility, and the external vantage point is the
+you own. A private address is allowed: admission refuses only the addresses
+that cannot work at all. Making it routable from the peers is therefore your
+responsibility, and the external vantage point is the
 check.
 
 Growing capacity:
@@ -90,7 +90,7 @@ Growing capacity:
 * `PodIP`: declare another address on a relay node in
   `turnfleet.hzmi.dev/relay-pod-addresses`. Each declared address is one relay
   with its own port space, exactly as in `ExternalIPPool`. The routes and
-  ingress rules for the new address are the operator's to add.
+  ingress rules for the new address are yours to add.
 * `PartitionedIP`: this mode does not add capacity on a node. It exists so
   several relays can share an address when the address is a scarce resource.
   It gives more processes, more concurrency and per-process failure
@@ -306,7 +306,7 @@ bin/turnfleet-probe --uri "turn:<relayAddress>:<listener-port>?transport=udp" \
   --expect-port-range <start>-<end> --json
 ```
 
-A runner can put that answer where the cluster operator can see it, instead of
+A runner can put that answer where you can see it, instead of
 leaving it in a terminal. `--uris-configmap` probes every URI the pool
 publishes, and `--publish-configmap` writes the pass into the pool's
 `<pool>-vantage` ConfigMap. The controller reads that object into the pool's
@@ -350,7 +350,7 @@ the advertised address. An `ExternalIPPool` entry declares the pair itself.
 `address` is what the relay advertises. `bindAddress` is the local address it
 binds when the node does not hold `address` (an Elastic IP, a public address
 behind 1:1 NAT). Without `bindAddress` the relay binds `address`, as before.
-The node must hold `bindAddress`, and the cluster operator attaches both
+The node must hold `bindAddress`, and you attach both
 addresses (see ADR 24). coturn maps one address to another within one family,
 so an IPv6 relay renders an IPv6 pair. The webhook rejects a `bindAddress` of
 the other family.
@@ -372,7 +372,7 @@ and whether the peers can reach that address.
 | Nodes with public addresses, peers on the internet | `HostNetwork` | The listener ports and the relay range are open on each node address. |
 | Nodes with private addresses, peers in the same private network | `HostNetwork` | The peers route to the node addresses. `InternalIP` is the right address here. |
 | Nodes with several addresses attached | `ExternalIPPool` | The addresses exist on the nodes, with ingress rules per address. |
-| Nodes whose public addresses are 1:1 NAT (Elastic IPs and their equivalents) | `ExternalIPPool` with `bindAddress` | Each public address is attached to its instance and maps to a private address the node holds, and the operator has set up that address on the node (ADR 24). The controller's pod reaches the public address from inside the cluster, because a relay is ready only when the controller's probe allocates on it. |
+| Nodes whose public addresses are 1:1 NAT (Elastic IPs and their equivalents) | `ExternalIPPool` with `bindAddress` | Each public address is attached to its instance and maps to a private address the node holds, and you have set up that address on the node (ADR 24). The controller's pod reaches the public address from inside the cluster, because a relay is ready only when the controller's probe allocates on it. |
 | Pod addresses from a prefix the peers can reach, such as Azure Kubernetes Service with Cilium | `PodIP` without an attachment | Ingress rules per address, and a route from each pod prefix to its node. |
 | A Multus attachment on a network the peers can reach | `PodIP` with an attachment | A NetworkAttachmentDefinition whose IPAM gives each relay pod its declared address. |
 | IPv6 or dual-stack peers | any mode, with `spec.addressing.family` | Each relay address is in the family the peer's path uses. |
@@ -394,16 +394,16 @@ A `PodIP` pool whose IPAM gives a pod a new address every time it is recreated
 still works, but every recreation is a drain. That is rarely acceptable for
 long allocations, so reserved or static IPAM is the practical requirement.
 
-### What the controller checks and what the cluster operator owns
+### What the controller checks and what you own
 
 | Precondition | Checked by the controller | Owned by |
 | --- | --- | --- |
-| Each relay address is reachable from the peers' network | Only from outside, by a vantage runner placed there (ADR 7, ADR 15) | The cluster operator and the platform |
-| No address translation between the peer and the relay, or a one-to-one mapping that keeps the port | No. The renderer can only declare the mapping with `-X` | The cluster operator |
-| The listener ports and the whole relay range are permitted for each address | No | The cluster operator (security groups, network security groups, firewalls) |
+| Each relay address is reachable from the peers' network | Only from outside, by a vantage runner placed there (ADR 7, ADR 15) | You and the platform |
+| No address translation between the peer and the relay, or a one-to-one mapping that keeps the port | No. The renderer can only declare the mapping with `-X` | You |
+| The listener ports and the whole relay range are permitted for each address | No | You (security groups, network security groups, firewalls) |
 | No Service or L4 load balancer in the data path | Yes: the controller renders none | The controller |
-| The transports the peers use match the declared listeners | Only the spec side; a peer's own egress policy is out of reach | The cluster operator |
+| The transports the peers use match the declared listeners | Only the spec side; a peer's own egress policy is out of reach | You |
 | Exactly one relay owns an address and port range | Yes: the planner keeps identities disjoint, and overlap between pools is reported (ADR 12) | The controller |
 | The relay can bind its address | Yes: a relay that cannot bind never becomes ready | The controller |
-| A relay's address stays the same across a restart or a reschedule | Yes for `PodIP`: the address is read back from the pod, and a mismatch drains the relay (ADR 6, ADR 18) | The cluster operator's IPAM, then the controller |
-| Capacity is addresses × ports | Yes: `status.portsTotal` and the planner | The controller and the cluster operator's address supply |
+| A relay's address stays the same across a restart or a reschedule | Yes for `PodIP`: the address is read back from the pod, and a mismatch drains the relay (ADR 6, ADR 18) | Your IPAM, then the controller |
+| Capacity is addresses × ports | Yes: `status.portsTotal` and the planner | The controller and your address supply |

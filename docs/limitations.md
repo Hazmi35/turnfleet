@@ -21,7 +21,7 @@ its statement and gains a pointer to the issue.
 * **Secondary addresses must be attached already.** `ExternalIPPool` never
   attaches addresses to nodes, and never configures them. It binds what is
   there: `address`, or `bindAddress` when the public address is a 1:1 NAT
-  address the node does not hold. Four things stay the cluster operator's job
+  address the node does not hold. Four things stay your job
   (`docs/adr/0024-externalippool-bind-address.md`):
   * attaching a cloud public address to an instance;
   * any interface the container network interface (CNI) does not manage;
@@ -80,7 +80,7 @@ its statement and gains a pointer to the issue.
   the vantage point outside the cluster: `config/vantage/runner.yaml` runs in
   a pod, and the controller cannot tell where a runner ran. Making the check
   authoritative needs relay addresses that route from outside and ingress rules
-  per address, which the cluster operator builds. Until then the condition
+  per address, which you build. Until then the condition
   reports what a runner saw, not that a peer can connect.
 * **Webhooks need certificates in-cluster, so they live in their own overlay.**
   `config/default` (what `make deploy` applies) runs the controller without
@@ -164,18 +164,18 @@ its statement and gains a pointer to the issue.
   address, with equal addresses, or with `relay-bind=ExternalIP` hashes as it
   did and is not restarted. With `relay-bind=InternalIP` the bind address
   changes, so the relay rolls once.
-* **`PodIP` needs the operator to reserve the addresses.** The relay advertises
+* **`PodIP` needs you to reserve the addresses.** The relay advertises
   the address its own pod holds, on the default network or on a Multus
-  attachment (`spec.addressing.podIP.attachmentRef`). The operator declares the
+  attachment (`spec.addressing.podIP.attachmentRef`). You declare the
   reserved addresses per relay node in `turnfleet.hzmi.dev/relay-pod-addresses`.
   Per-address ingress rules (network security group or security group), a
-  routable pod network and stable IPAM are prerequisites the operator owns.
+  routable pod network and stable IPAM are prerequisites you own.
   Without stable IPAM the pod comes up on another address and the relay drains
   in a loop (`RelayAddressChanged` events and the `PodAddressUnusable`
   condition say so). Admission proves routability only negatively. It refuses
   the addresses that cannot work at all (unspecified, loopback, link-local,
   multicast). It lets a private address through, because routing that address
-  to the peers is the operator's job. That job covers peering, routes and
+  to the peers is your job. That job covers peering, routes and
   per-address ingress rules. The external vantage point is the check that it was
   done. A network whose inbound traffic arrives only through a load balancer is
   a hard blocker. The exception is a network where the pod addresses are
@@ -203,8 +203,8 @@ its statement and gains a pointer to the issue.
   macvlan attachment therefore cannot be probed from a controller pod that runs
   on the same node. It never turns ready, although the host and every other node
   reach it. The e2e case adds a second macvlan interface on the relay's node and
-  routes the relay's address through it (`test/fixtures/macvlan-shim.sh`). A
-  cluster operator on macvlan needs the same shim, or a controller placed on
+  routes the relay's address through it (`test/fixtures/macvlan-shim.sh`).
+  A cluster on macvlan needs the same shim, or a controller placed on
   another node. The case does not show whether other interface types share the
   limit.
 * **The e2e suite runs on amd64.** The kind node image and the loaded coturn

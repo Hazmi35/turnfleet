@@ -147,8 +147,8 @@ func Run(args []string, stderr io.Writer, held func() ([]netip.Addr, error)) int
 	return 0
 }
 
-// report writes a line for the operator. A failed write to stderr has nowhere
-// to be reported.
+// report writes a line for the administrator. A failed write to stderr has
+// nowhere to be reported.
 func report(w io.Writer, format string, args ...any) {
 	_, _ = fmt.Fprintf(w, format, args...)
 }

@@ -526,7 +526,7 @@ func hostProbe(ctx context.Context, t *testing.T, uri string, extraArgs ...strin
 }
 
 // writeSecretFile writes the shared secret to a temporary file, the way an
-// operator would hand it to the CLI.
+// administrator would hand it to the CLI.
 func writeSecretFile(t *testing.T) string {
 	t.Helper()
 

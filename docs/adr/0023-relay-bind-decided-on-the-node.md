@@ -130,8 +130,8 @@ that changes the plan re-plans the node.
   removes, moved to other nodes.
 * **Keep binding the `ExternalIP` by default, with an annotation for NAT (option
   2 in #88).** Nothing existing changes. But a relay on every NAT cloud is
-  broken until its operator finds the annotation, and the annotation shares its
-  name with the pod annotation.
+  broken until its administrator finds the annotation, and the annotation
+  shares its name with the pod annotation.
 * **Guess from the Node object.** Provider IDs, address ranges or labels could
   stand in for the interfaces, with a table per cloud to keep current. The
   interfaces are the fact, and the pod can read them.

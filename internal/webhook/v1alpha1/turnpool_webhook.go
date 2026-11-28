@@ -76,8 +76,8 @@ func (d *TURNPoolDefaulter) Default(_ context.Context, obj *turnfleetv1alpha1.TU
 	}
 	// The denylist is materialised into the spec, not kept in the controller.
 	// That makes what a relay may reach visible in the object, and a cluster
-	// operator can edit it. Which ranges are dangerous depends on the family
-	// the relays use: an IPv6 relay has IPv6 peers.
+	// administrator can edit it. Which ranges are dangerous depends on the
+	// family the relays use: an IPv6 relay has IPv6 peers.
 	if len(obj.Spec.PeerPolicy.DeniedCIDRs) == 0 {
 		obj.Spec.PeerPolicy.DeniedCIDRs = relay.DefaultDeniedCIDRsFor(obj.Spec.Addressing.Family)
 	}

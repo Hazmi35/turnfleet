@@ -259,11 +259,11 @@ _Appears in:_
 
 PodIPSpec configures AddressingModePodIP.
 
-The cluster operator declares the addresses on the relay nodes, in the
+The cluster administrator declares the addresses on the relay nodes, in the
 turnfleet.hzmi.dev/relay-pod-addresses annotation (one address per relay,
 stable and reserved). IPAM is a prerequisite that the controller does not own
-and cannot enumerate, so the cluster operator attaches each address and
-declares it. The controller reads each scheduled pod's own address back and
+and cannot enumerate, so the administrator attaches each address and declares
+it. The controller reads each scheduled pod's own address back and
 treats a relay whose address changed as a drain, never as a silent
 re-advertise (docs/adr/0006-drain-semantics.md).
 

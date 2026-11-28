@@ -94,7 +94,7 @@ spec:
     spec:
       # A failed probe is a published result, not a transient error. Retrying
       # would only republish the same verdict. The CronJob's own reports are
-      # what an operator should see.
+      # what you should see.
       backoffLimit: 0
       ttlSecondsAfterFinished: 600
       template:
@@ -142,8 +142,8 @@ spec:
               mountPath: /etc/turnfleet/secret
               readOnly: true
           volumes:
-          # The pool's own secret. An operator running this outside the cluster
-          # has to get the value out of band. No path hands it to a program
+          # The pool's own secret. If you run this outside the cluster, you have
+          # to get the value out of band. No path hands it to a program
           # that is not in the cluster.
           #
           # No defaultMode: the container is not root and the volume is not

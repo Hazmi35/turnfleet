@@ -18,7 +18,7 @@ import (
 // PodIP mode is the one mode whose relay address is held by the pod rather
 // than by the node. Everything address-related about it lives here:
 //
-//   - how the cluster operator declares the address;
+//   - how the cluster administrator declares the address;
 //   - how the pod is asked for it;
 //   - how the controller reads back what the pod actually got.
 //

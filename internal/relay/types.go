@@ -152,8 +152,8 @@ type Node struct {
 	// externalIPPool, sorted. They are only used by the ExternalIPPool mode.
 	SecondaryAddresses []string
 
-	// PodAddresses are the addresses the operator declares for this node for
-	// PodIP relays. Each is written as in the node's
+	// PodAddresses are the addresses the administrator declares for this node
+	// for PodIP relays. Each is written as in the node's
 	// turnfleet.hzmi.dev/relay-pod-addresses annotation: a bare address, or an
 	// address with the prefix length the pod's attachment should request. One
 	// relay per address. They are only used by the PodIP mode.

@@ -10,8 +10,8 @@ import (
 )
 
 // Object names, labels and annotations this controller defines. They are part
-// of the project's interface. A cluster operator selects relay pods with them,
-// and the e2e suite finds relays with them.
+// of the project's interface. A cluster administrator selects relay pods with
+// them, and the e2e suite finds relays with them.
 const (
 	// RelayNodeLabel marks a node that may host relays. Relays bind on the node
 	// address, so this label is the pool's placement contract.

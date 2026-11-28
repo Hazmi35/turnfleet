@@ -45,6 +45,6 @@ The rendering rules that follow from this:
   issuer can therefore hand out a URI that is known to allocate.
 * Relaying for a client is confined to one relay for the lifetime of the
   allocation, which is what the address/range partitioning requires anyway.
-* Operators must make the listener ports reachable on the relay nodes, the same
-  way they make the relay range reachable. No extra Kubernetes object is
-  needed, and there is nothing to debug in a Service path.
+* An administrator must make the listener ports reachable on the relay nodes,
+  the same way they make the relay range reachable. No extra Kubernetes object
+  is needed, and there is nothing to debug in a Service path.

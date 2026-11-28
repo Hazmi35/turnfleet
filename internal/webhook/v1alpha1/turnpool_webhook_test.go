@@ -130,7 +130,7 @@ func TestDefaulterDenyListFollowsTheFamily(t *testing.T) {
 }
 
 // TestDefaulterKeepsExplicitValues makes sure defaulting never overwrites what
-// an operator set: a pool with its own denylist must keep it.
+// an administrator set: a pool with its own denylist must keep it.
 func TestDefaulterKeepsExplicitValues(t *testing.T) {
 	t.Parallel()
 
@@ -145,10 +145,10 @@ func TestDefaulterKeepsExplicitValues(t *testing.T) {
 	}
 
 	if len(pool.Spec.PeerPolicy.DeniedCIDRs) != 1 || pool.Spec.PeerPolicy.DeniedCIDRs[0] != "203.0.113.0/24" {
-		t.Errorf("deniedCIDRs = %v, want the operator's single entry", pool.Spec.PeerPolicy.DeniedCIDRs)
+		t.Errorf("deniedCIDRs = %v, want the administrator's single entry", pool.Spec.PeerPolicy.DeniedCIDRs)
 	}
 	if pool.Spec.DrainTimeout == nil {
-		t.Fatal("drainTimeout was cleared: defaulting must not overwrite what an operator set")
+		t.Fatal("drainTimeout was cleared: defaulting must not overwrite what an administrator set")
 	}
 	if pool.Spec.DrainTimeout.Duration != 5*time.Minute {
 		t.Errorf("drainTimeout = %v, want 5m", pool.Spec.DrainTimeout.Duration)

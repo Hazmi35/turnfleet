@@ -368,7 +368,7 @@ func (r *TURNPoolReconciler) startDrain(ctx context.Context, pool *turnfleetv1al
 	if state.addressChanged {
 		// A relay that came up on another address is not the relay clients were
 		// given, so it drains instead of advertising it. The event names both
-		// addresses. Without it an operator only sees a relay that drains
+		// addresses. Without it an administrator only sees a relay that drains
 		// again and again. The cause is a declaration (or a CNI) that does not
 		// deliver the declared address.
 		r.Recorder.Eventf(pool, nil, corev1.EventTypeWarning, "RelayAddressChanged", "Drain",

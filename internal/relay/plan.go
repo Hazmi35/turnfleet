@@ -202,8 +202,8 @@ func candidatesForFamily(spec *turnfleetv1alpha1.TURNPoolSpec, node *Node, famil
 	case turnfleetv1alpha1.AddressingModePodIP:
 		// Every relay in this mode owns its own address. A node's declared
 		// pod addresses are one relay each, and each relay owns the whole port
-		// range. The operator declares the address on the node, so it is known
-		// before the pod exists and the relay identity stays stable.
+		// range. The administrator declares the address on the node, so it is
+		// known before the pod exists and the relay identity stays stable.
 		addresses := declaredPodAddresses(node, family)
 		out := make([]candidate, 0, len(addresses))
 		for _, addr := range addresses {
@@ -290,8 +290,8 @@ func normalizeNodes(nodes []Node) []Node {
 // EffectiveBindAddress is the local address the relay on a declared address
 // binds. It is its bindAddress when it declares one (the node holds a private
 // address and the network translates address to it), otherwise the address
-// itself. The ExternalIPPool entry is the one place the operator states this
-// pair, so the planner and the webhook read it through here.
+// itself. The ExternalIPPool entry is the one place the administrator states
+// this pair, so the planner and the webhook read it through here.
 func EffectiveBindAddress(entry turnfleetv1alpha1.ExternalAddress) string {
 	if entry.BindAddress != "" {
 		return entry.BindAddress

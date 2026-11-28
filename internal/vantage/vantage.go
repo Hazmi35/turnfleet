@@ -12,7 +12,7 @@
 // than a Go struct passed around.
 //
 // The publisher is deliberately not privileged: it writes a ConfigMap and
-// nothing else. Where the runner runs is the operator's decision, and the
+// nothing else. Where the runner runs is the administrator's decision, and the
 // controller cannot verify it. So nothing here claims the observation came from
 // outside the cluster; see docs/adr/0015-vantage-result-delivery.md.
 package vantage
@@ -115,8 +115,8 @@ func (p *Payload) Failures() []probe.Result {
 }
 
 // Data renders the payload as the ConfigMap's data. It is indented so that
-// `kubectl get configmap -o yaml` is readable: the payload is what an operator
-// looks at when a pool reports itself unreachable.
+// `kubectl get configmap -o yaml` is readable: the payload is what an
+// administrator looks at when a pool reports itself unreachable.
 func (p *Payload) Data() (map[string]string, error) {
 	encoded, err := json.MarshalIndent(p, "", "  ")
 	if err != nil {

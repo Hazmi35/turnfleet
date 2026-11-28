@@ -40,7 +40,7 @@ reconcile.
   would make `kubectl get lease -o yaml` unreadable and turn a coordination
   object into a data store.
 * *A ConfigMap* is what the controller already watches and what a cluster
-  operator can inspect: `kubectl get configmap demo-vantage -o yaml` is the
+  administrator can inspect: `kubectl get configmap demo-vantage -o yaml` is the
   entire published result, in the same shape the probe CLI prints. It holds the
   payload under `vantage.json` and carries `app.kubernetes.io/component:
   vantage` and `app.kubernetes.io/instance: <pool>`. It has no owner
@@ -60,12 +60,13 @@ handed. From a vantage point the only assertion available without reading the
 pool's spec is that the relay advertises the address the URI names. That is what
 the runner asserts; the port range stays the in-cluster check's job.
 
-**Where the runner runs is the cluster operator's decision, and the controller
-cannot verify it.** The shipped manifest (`config/vantage/runner.yaml`, a
-CronJob the controller does not schedule) runs in a pod. That demonstrates the
-delivery path and nothing more. The vantage point that ADR 7 makes authoritative
-has to run outside the cluster's network. Nothing in the API claims otherwise,
-and the condition is named for the vantage point rather than for externality.
+**Where the runner runs is the cluster administrator's decision, and the
+controller cannot verify it.** The shipped manifest
+(`config/vantage/runner.yaml`, a CronJob the controller does not schedule)
+runs in a pod. That demonstrates the delivery path and nothing more. The
+vantage point that ADR 7 makes authoritative has to run outside the cluster's
+network. Nothing in the API claims otherwise, and the condition is named for
+the vantage point rather than for externality.
 
 **Freshness is bounded.** A published result counts for
 `controller.VantageResultMaxAge` (15 minutes, three passes of the shipped
@@ -79,7 +80,7 @@ result succeeded, false when one did not, and unknown while nothing current has
 been published. It is computed from the published payload alone. No in-cluster
 observation takes part in it. A failing observation also raises `Degraded`
 (reason `UnreachableFromVantage` when it is the only thing wrong), which is what
-a cluster operator alerts on.
+a cluster administrator alerts on.
 
 `Ready` keeps its in-cluster meaning: the relays exist, are ready and are not
 draining. A pool whose relays cannot be reached from outside is not "not ready":
@@ -90,8 +91,8 @@ says so without conflating the two.
 `--publish-configmap`, `--pool`), not in a second binary. The runner is the
 probe: same code, same credentials, same `Allocate`, same JSON. A second binary
 would have to be kept identical to this one by hand. The reason ADR 7 gives for
-the CLI argues against splitting it too: a cluster operator runs what they
-trust. The client it needs is controller-runtime's, which reads
+the CLI argues against splitting it too: a cluster administrator runs what
+they trust. The client it needs is controller-runtime's, which reads
 in-cluster configuration or `KUBECONFIG`, so the same binary publishes from a
 laptop or a CI job.
 
@@ -119,7 +120,7 @@ be given the value out of band.
   repository: `config/vantage/runner.yaml` runs in a pod, and
   `TestVantageRunnerInCluster` proves the delivery path, not the vantage point.
   Demonstrating it needs a machine outside the cluster, routable relay
-  addresses, and ingress rules per address. That is the cluster operator's
+  addresses, and ingress rules per address. That is the cluster administrator's
   infrastructure, not the controller's code.
 * A pool that never has a result published reports `ReachableFromVantage:
   unknown`, which is visible in `kubectl get turnpool -o yaml` but raises no

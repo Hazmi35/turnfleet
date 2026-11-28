@@ -65,7 +65,7 @@ const (
 //
 // In the common case (RFC 1918 pod and service CIDRs) this also covers the
 // cluster's own pod and service networks. The controller appends the pod CIDRs
-// it observes on the relay nodes, and the cluster operator can add a
+// it observes on the relay nodes, and the cluster administrator can add a
 // non-RFC 1918 service CIDR explicitly.
 func DefaultDeniedCIDRs() []string {
 	return []string{

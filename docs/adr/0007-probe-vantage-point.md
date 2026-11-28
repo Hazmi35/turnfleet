@@ -51,7 +51,7 @@ measuring.
   successfully.
 * `docs/capacity-model.md` states that an in-cluster probe can pass while
   external reachability fails. The external vantage point (`turnfleet-probe`
-  from outside) is the authoritative check. Operators are expected to run it as
-  a synthetic check against every relay URI.
+  from outside) is the authoritative check. An administrator is expected to run
+  it as a synthetic check against every relay URI.
 * The probe's credential is derived the same way the issuer derives it, so a
   probe failure also catches a rotated or wrong `auth.secretRef`.

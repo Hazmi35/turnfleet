@@ -155,7 +155,8 @@ func TestPartitionedIPMode(t *testing.T) {
 }
 
 // TestExternalIPPoolMode covers relays bound to secondary addresses that are
-// already attached to nodes. The suite attaches them the way an operator would.
+// already attached to nodes. The suite attaches them the way an administrator
+// would.
 func TestExternalIPPoolMode(t *testing.T) {
 	const name = "e2e-pool"
 
@@ -250,7 +251,8 @@ func TestSaturationBecomesObservable(t *testing.T) {
 	release := exhaustRelay(t, fullAddress, fullPort, portRange)
 	defer release()
 
-	// The probe the operator runs must now observe 508, and the pool must say so.
+	// The probe the administrator runs must now observe 508, and the pool must
+	// say so.
 	refused := probeRelay(t, fullAddress, fullPort, portRange)
 	if refused.Succeeded {
 		t.Fatal("the saturated relay still allocated: the test did not exhaust it")
@@ -419,7 +421,7 @@ func TestScaleDownDrainsRelayWithAnActiveAllocation(t *testing.T) {
 	}
 }
 
-// TestProbeCLIFromTheHost covers the CLI a cluster operator runs: the same
+// TestProbeCLIFromTheHost covers the CLI a cluster administrator runs: the same
 // check the controller runs, from outside the cluster, with JSON that a script
 // can parse.
 func TestProbeCLIFromTheHost(t *testing.T) {

@@ -11,8 +11,8 @@
 // supposed to own.
 //
 // The same code backs the controller's periodic check and the standalone
-// turnfleet-probe CLI, so what an operator runs by hand is what the controller
-// trusts.
+// turnfleet-probe CLI, so what an administrator runs by hand is what the
+// controller trusts.
 //
 // An in-cluster probe proves the relay's configuration and capacity. It cannot
 // prove external reachability, because hairpin NAT and firewalls in front of

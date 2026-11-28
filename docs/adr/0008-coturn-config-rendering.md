@@ -80,8 +80,8 @@ read-only, and coturn is started with `-c /etc/turnfleet/turnserver.conf`.
 
 `spec.dataplane.extraArgs` exists as an escape hatch. Its entries are appended
 verbatim, are part of the hash, and are not validated against the pinned
-image. That is a documented, deliberate hole for operators who need a flag the
-CRD does not model.
+image. That is a documented, deliberate hole for administrators who need a flag
+the CRD does not model.
 
 ## Consequences
 

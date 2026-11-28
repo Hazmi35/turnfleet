@@ -5,10 +5,10 @@
 // listener and reports what happened (as JSON with --json).
 //
 // It runs the same check as the controller's periodic probe. That is the
-// point: an operator debugging a pool runs exactly what the controller trusts,
-// from outside the cluster, where the answer is authoritative. An in-cluster
-// probe can pass while external reachability fails (hairpin NAT, a firewall in
-// front of the relay node); see docs/capacity-model.md.
+// point: an administrator debugging a pool runs exactly what the controller
+// trusts, from outside the cluster, where the answer is authoritative. An
+// in-cluster probe can pass while external reachability fails (hairpin NAT, a
+// firewall in front of the relay node); see docs/capacity-model.md.
 //
 //	turnfleet-probe --uri "turn:203.0.113.10:3478?transport=udp" \
 //	  --secret-file ./turn-secret --expect-address 203.0.113.10 \

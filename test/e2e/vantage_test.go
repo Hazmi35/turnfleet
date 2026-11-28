@@ -200,7 +200,7 @@ func runVantageRunner(t *testing.T) {
 		}
 		return job.Status.Succeeded > 0, nil
 	})
-	// The runner's own output is what an operator reads first.
+	// The runner's own output is what an administrator reads first.
 	t.Logf("runner Job output:\n%s", kubectl(ctx, t, "logs", "job/"+vantageJob, "-n", testNamespace))
 }
 

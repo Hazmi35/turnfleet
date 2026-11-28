@@ -58,7 +58,7 @@ const natAdvertisedAddress = "203.0.113.120"
 // What kind proves is the mechanism: coturn's `external-ip=public/private`
 // mapping and the controller's handling of the pair. It does not prove a cloud's
 // NAT or the attachment of the address to the instance. Both stay the cluster
-// operator's job.
+// administrator's job.
 func TestExternalIPPoolBindAddress(t *testing.T) {
 	const name = "e2e-pool-nat"
 
