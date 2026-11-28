@@ -406,10 +406,10 @@ type TURNPoolSpec struct {
 	// +required
 	Addressing AddressingSpec `json:"addressing,omitzero"`
 
-	// relayPortRange is the pool's UDP port space. Each relay owns a disjoint
-	// slice of it, and for HostNetwork and ExternalIPPool that slice is the
-	// whole range. It is immutable, because changing it invalidates live
-	// allocations.
+	// relayPortRange is the pool's relay port space, shared by UDP and TCP
+	// relay endpoints. Each relay owns a disjoint slice of it, and for
+	// HostNetwork and ExternalIPPool that slice is the whole range. It is
+	// immutable, because changing it invalidates live allocations.
 	// +required
 	RelayPortRange PortRange `json:"relayPortRange,omitzero"`
 
