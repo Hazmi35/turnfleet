@@ -82,6 +82,12 @@ CONTROLLER_GEN_CONFIG ?= hack/crd-ref-docs.yaml
 LOCALBIN ?= $(shell pwd)/bin
 export PATH := $(LOCALBIN):$(PATH)
 
+# Targets take $(LOCALBIN) as a prerequisite and write their tools and scratch
+# files into it, so `make vuln` and `make licenses` work on a fresh checkout
+# instead of waiting for a target that happens to create the directory.
+$(LOCALBIN):
+	@mkdir -p "$@"
+
 # Repository tools, resolved through `tool` directives in go.mod.
 CONTROLLER_GEN = $(GO) tool controller-gen
 ENVTEST = $(GO) tool setup-envtest
