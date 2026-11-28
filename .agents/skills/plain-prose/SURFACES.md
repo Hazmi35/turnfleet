@@ -7,7 +7,7 @@ Each surface has its own reader and its own place where it is read. The rules in
 The reader arrives from a search or a link, in the middle of a task.
 
 - The first one or two sentences say what the page answers.
-- Headings lead with the keyword, stay under about 65 characters and are unique on the page, so a link to an anchor lands on a heading that makes sense alone.
+- Headings lead with the keyword, stay under about 65 characters and are unique on the page. A link to an anchor then lands on a heading that makes sense alone.
 - A command the reader runs is complete and copyable, in a fenced block with its language. Its output goes in a `text` block.
 - A behaviour belongs to one document (`docs/architecture.md`, `docs/capacity-model.md` or `docs/limitations.md`). Every other document links to it.
 

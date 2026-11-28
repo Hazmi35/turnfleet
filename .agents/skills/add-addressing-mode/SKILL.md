@@ -1,6 +1,6 @@
 ---
 name: add-addressing-mode
-description: Add a new addressing mode to Turnfleet - implement Planner and Renderer, golden tests, an e2e case and an ADR. Use when a new way of assigning relay addresses or port ranges is needed.
+description: Add a new addressing mode to Turnfleet: implement Planner and Renderer, golden tests, an e2e case and an ADR. Use when a new way of assigning relay addresses or port ranges is needed.
 ---
 
 # Adding an addressing mode

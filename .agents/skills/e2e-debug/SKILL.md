@@ -1,6 +1,6 @@
 ---
 name: e2e-debug
-description: Debug a failing relay end to end - inspect the kind cluster, relay logs and rendered coturn config, and run turnfleet-probe by hand. Use when a relay never forms, a probe fails, or an e2e case breaks.
+description: Debug a failing relay end to end: inspect the kind cluster, relay logs and rendered coturn config, and run turnfleet-probe by hand. Use when a relay never forms, a probe fails, or an e2e case breaks.
 ---
 
 # Debugging a relay
@@ -60,7 +60,7 @@ bin/turnfleet-probe --uri "turn:<relayAddress>:<port>?transport=udp" \
 ```
 
 A failure from inside the cluster isolates configuration from reachability.
-What it cannot see is hairpin NAT and firewalls in front of the node, which is
+What it cannot see is hairpin NAT and firewalls in front of the node. That is
 why `docs/capacity-model.md` says the external vantage point is the
 authoritative check. Run the same command from the host against the node
 address to test the external path.

@@ -1,6 +1,6 @@
 ---
 name: api-change
-description: Change the TURNPool API types safely - edit types and markers, regenerate, update webhooks, tests and docs. Use whenever a field is added, removed or re-marked in api/v1alpha1.
+description: Change the TURNPool API types safely: edit types and markers, regenerate, update webhooks, tests and docs. Use whenever a field is added, removed or re-marked in api/v1alpha1.
 ---
 
 # Changing the TURNPool API
@@ -17,9 +17,9 @@ Work in this order. Each step catches a different class of mistake.
      `meta.SetStatusCondition`.
    - New enum values: extend the Go type, the `+kubebuilder:validation:Enum`
      marker, and every `switch` over it (the `exhaustive` linter fails the
-     build otherwise). Add the doc comment on the new value, and the
-     `AGENTS.md` glossary line for it when the value names a domain concept, in
-     the same edit.
+     build otherwise). Add the doc comment on the new value. When the value
+     names a domain concept, add the `AGENTS.md` glossary line for it in the
+     same edit.
 2. **Decide mutability.** Anything that would invalidate live allocations is
    immutable: relay port range, addressing mode and its per-node split, realm.
    Adding it to the immutability check in
@@ -29,9 +29,9 @@ Work in this order. Each step catches a different class of mistake.
    `zz_generated.deepcopy.go`, `config/crd/bases/*`, `config/rbac/role.yaml` or
    `docs/api.md`.
 4. **Update the webhooks**: defaulting for anything with a sensible default,
-   validating for the rules the CRD schema cannot express (mode-specific
-   config, listener port uniqueness, ports outside the relay range, overlap
-   between relays sharing an address).
+   and validating for the rules the CRD schema cannot express. Those rules are
+   mode-specific config, listener port uniqueness, ports outside the relay
+   range, and overlap between relays sharing an address.
 5. **Update tests**:
    - `internal/webhook/v1alpha1/turnpool_webhook_test.go` for defaulting and
      each rejection (envtest, table-driven).

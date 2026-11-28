@@ -43,7 +43,7 @@ say so.
    * Enums use `+kubebuilder:validation:Enum` and a Go type; every `switch`
      over the type is exhaustive.
 3. **Capacity honesty.** Does the field distinguish capacity from concurrency?
-   Any field that implies more replicas behind one address add capacity is a
+   Any field that implies that more relays behind one address add capacity is a
    blocking finding: see `docs/adr/0001-addressing-modes.md`.
 4. **Mutability.** Would changing this field invalidate live allocations
    (relay address, port range, realm)? If so, the webhook must reject the
@@ -53,8 +53,8 @@ say so.
    in the same change. Hand edits to them are a blocking finding. Call out any
    CRD diff that tightens validation without a matching webhook change.
 6. **Defaulting.** Defaults that change relay identity or range must be
-   defaulted in the webhook *and* mirrored in the CRD default markers so server
-   and client agree.
+   defaulted in the webhook *and* mirrored in the CRD default markers. Then
+   server and client agree.
 
 ## Report format
 
