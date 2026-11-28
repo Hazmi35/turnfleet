@@ -26,9 +26,12 @@ manifests cannot express: which pins are deliberately held, and why (ADR 11).
 
 ## Notes on the Go toolchain
 
-* The repository requires Go 1.27.3 (`go.mod` `go`). controller-runtime itself
+* The repository requires Go 1.27.4 (`go.mod` `go`). controller-runtime itself
   requires Go 1.26.0, so the pin is deliberately newer than the floor its
   dependencies set. A build therefore cannot silently pick an older toolchain.
+  The patch release also fixes GO-2026-6859, an HTTP/1 `MaxBytesReader` header
+  race in `net/http` that is reachable from the controller's client and from
+  the coturn scrape, so go1.27.3 fails `make vuln`.
 * `go`/`tool` directive support landed in Go 1.24, so the pinned toolchain can
   carry the `tool` directives that replace the old `tools.go` blank imports.
 * The lint toolchain alone lives in a separate `tools/` module. golangci-lint's
@@ -43,9 +46,10 @@ vulnerabilities, because `make vuln` (govulncheck) fails on a reachable one.
 an xDS (Envoy's discovery service API) server panic on a request carrying
 neither `:authority` nor `Host`. It also fixes GO-2026-6348, heap exhaustion via
 HTTP/2 DATA frame fragmentation.
-`go.opentelemetry.io/otel/*` is held at `v1.45.0` (GO-2026-6505, fixed in the
-OpenTelemetry Protocol (OTLP) trace exporter and SDK). Lowering either floor
-re-introduces a failing `make vuln` run.
+`go.opentelemetry.io/otel/*` is held at `v1.47.0`. That version fixes
+GO-2026-6505, in the OpenTelemetry Protocol (OTLP) trace exporter and SDK, and
+GO-2026-6974, an attribute value length limit bypass through U+FFFD runes in the
+SDK. Lowering either floor re-introduces a failing `make vuln` run.
 
 Neither grpc advisory is reachable from this code today: `make vuln` lists them
 among the vulnerabilities in packages the build imports but does not call. The
