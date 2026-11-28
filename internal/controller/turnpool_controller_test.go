@@ -1739,6 +1739,8 @@ func TestNodeAddressKeyFollowsRelayBind(t *testing.T) {
 // does not decide its bind address on the node to the value the operator
 // computed before that decision existed (the values come from the hash on main
 // at 6e2c085). Upgrading must not roll a relay that needs no init container.
+// The pool image is part of the hashed input, so it stays frozen with the
+// values: moving it here would pin a hash for a different input.
 func TestRelayHashOfAPlainRelayIsUnchanged(t *testing.T) {
 	t.Parallel()
 

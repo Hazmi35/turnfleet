@@ -162,7 +162,7 @@ func TestRenderCandidatesBindWhatTheNodeHolds(t *testing.T) {
 func TestRenderedCandidatesFlagsExistInPinnedCoturn(t *testing.T) {
 	t.Parallel()
 
-	help, err := os.ReadFile(filepath.Join("testdata", "coturn-4.18.0-r0-help.txt"))
+	help, err := os.ReadFile(filepath.Join("testdata", "coturn-4.19.2-r0-help.txt"))
 	if err != nil {
 		t.Fatalf("reading the captured coturn help output: %v", err)
 	}
@@ -178,7 +178,7 @@ func TestRenderedCandidatesFlagsExistInPinnedCoturn(t *testing.T) {
 			for _, config := range []string{got.Local, got.Mapped} {
 				for _, option := range configOptions(config) {
 					if !strings.Contains(string(help), "--"+option) {
-						t.Errorf("rendered option %q does not exist in coturn 4.18.0-r0", option)
+						t.Errorf("rendered option %q does not exist in coturn 4.19.2-r0", option)
 					}
 				}
 			}

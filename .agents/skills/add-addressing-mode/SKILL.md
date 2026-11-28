@@ -24,9 +24,9 @@ does not change capacity accounting is not a new mode.
 3. **Implement `internal/relay.Renderer`** for the mode: bind address,
    relay address, `-E`/`-X` mapping, port range, listeners, realm, secret,
    denied peers. Every coturn flag must already appear in
-   `internal/relay/testdata/coturn-4.18.0-r0-help.txt`. Before adding a flag,
+   `internal/relay/testdata/coturn-4.19.2-r0-help.txt`. Before adding a flag,
    re-capture that file from the pinned image (`docker run --rm <pinned coturn>
-   turnserver --help`) and update `docs/adr/0008-coturn-config-rendering.md`.
+   turnserver -h`) and update `docs/adr/0008-coturn-config-rendering.md`.
 4. **Golden tests** under `internal/relay/testdata/`: at least one file per
    mode, plus one per variant the mode renders differently (NAT, TLS, IPv6).
    Add a planner test for stability, rebalancing and disjointness. The

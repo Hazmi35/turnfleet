@@ -125,8 +125,8 @@ func poolFromBytes(data []byte) *turnfleetv1alpha1.TURNPool {
 		Spec: turnfleetv1alpha1.TURNPoolSpec{
 			Replicas: int32(byteAt(1)%8) + 1,
 			Dataplane: turnfleetv1alpha1.DataplaneSpec{
-				Image: "coturn/coturn:4.18.0-r0@sha256:" +
-					"bbefd3e1fdfdc0d58770fe01b581fd8b00d9f3a5580d00acb77cf719a6bc78e3",
+				Image: "coturn/coturn:4.19.2-r0@sha256:" +
+					"ccdbc51e6f072130b0fc9eebda21f8d026d0a25581746c52557e887818011a3f",
 			},
 			Addressing:     turnfleetv1alpha1.AddressingSpec{Mode: mode, Family: family},
 			RelayPortRange: turnfleetv1alpha1.PortRange{Start: portAt(2), End: portAt(4)},

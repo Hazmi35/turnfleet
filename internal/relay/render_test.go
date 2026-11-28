@@ -24,7 +24,7 @@ func renderSpec(mode turnfleetv1alpha1.AddressingMode) turnfleetv1alpha1.TURNPoo
 	spec := turnfleetv1alpha1.TURNPoolSpec{
 		Replicas: 2,
 		Dataplane: turnfleetv1alpha1.DataplaneSpec{
-			Image: "coturn/coturn:4.18.0-r0@sha256:bbefd3e1fdfdc0d58770fe01b581fd8b00d9f3a5580d00acb77cf719a6bc78e3",
+			Image: "coturn/coturn:4.19.2-r0@sha256:ccdbc51e6f072130b0fc9eebda21f8d026d0a25581746c52557e887818011a3f",
 		},
 		Addressing:     turnfleetv1alpha1.AddressingSpec{Mode: mode},
 		RelayPortRange: turnfleetv1alpha1.PortRange{Start: 49152, End: 49199},
@@ -400,12 +400,12 @@ func TestRenderIsDeterministic(t *testing.T) {
 
 // TestRenderedFlagsExistInPinnedCoturn is the guard that keeps the renderer
 // honest about the data plane it configures: every option it emits must appear
-// in the `turnserver --help` output of the pinned image, captured in testdata.
+// in the `turnserver -h` output of the pinned image, captured in testdata.
 // A flag that does not exist there would either be ignored or abort coturn.
 func TestRenderedFlagsExistInPinnedCoturn(t *testing.T) {
 	t.Parallel()
 
-	help, err := os.ReadFile(filepath.Join("testdata", "coturn-4.18.0-r0-help.txt"))
+	help, err := os.ReadFile(filepath.Join("testdata", "coturn-4.19.2-r0-help.txt"))
 	if err != nil {
 		t.Fatalf("reading the captured coturn help output: %v", err)
 	}
@@ -421,8 +421,8 @@ func TestRenderedFlagsExistInPinnedCoturn(t *testing.T) {
 			}
 			for _, option := range configOptions(config) {
 				if !strings.Contains(helpText, "--"+option) {
-					t.Errorf("rendered option %q does not exist in coturn 4.18.0-r0: "+
-						"re-capture testdata/coturn-4.18.0-r0-help.txt from the pinned image before adding it", option)
+					t.Errorf("rendered option %q does not exist in coturn 4.19.2-r0: "+
+						"re-capture testdata/coturn-4.19.2-r0-help.txt from the pinned image before adding it", option)
 				}
 			}
 		})

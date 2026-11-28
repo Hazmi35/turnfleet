@@ -216,11 +216,11 @@ instead, in a throwaway container that shares no network with the cluster:
 sed -e 's/^listening-ip=.*/listening-ip=::1/' -e 's/^relay-ip=.*/relay-ip=::1/' \
   -e '/^external-ip=/d' internal/relay/testdata/hostnetwork-v6.conf > /tmp/turnserver-v6.conf
 docker run -d --name tf-v6 -v /tmp/turnserver-v6.conf:/etc/turnserver.conf:ro \
-  coturn/coturn:4.18.0-r0 -c /etc/turnserver.conf
+  coturn/coturn:4.19.2-r0 -c /etc/turnserver.conf
 
 # Probe it with the real probe, from the same network namespace.
 docker run --rm --network container:tf-v6 -v "$PWD/bin/turnfleet-probe:/turnfleet-probe:ro" \
-  coturn/coturn:4.18.0-r0 /turnfleet-probe \
+  coturn/coturn:4.19.2-r0 /turnfleet-probe \
   --uri 'turn:[::1]:3478?transport=udp' --secret "$SECRET" \
   --expect-address ::1 --expect-port-range 49152-49199 --json
 ```

@@ -21,7 +21,7 @@ families, does not fit the model. A relay is one process owning one
 `(address, port range)` identity, and its rendered configuration binds one relay
 address. Also, coturn's `-X`/`-E` mapping is defined per family ("that ip will
 be reported as relay IP address of all allocations of its own address family",
-from the pinned image's `--help`).
+from the pinned image's `-h`).
 
 ## Decision
 

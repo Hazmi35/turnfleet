@@ -23,7 +23,7 @@ The data plane is the upstream `coturn/coturn` image, pinned by both tag and
 digest:
 
 ```
-coturn/coturn:4.18.0-r0@sha256:bbefd3e1fdfdc0d58770fe01b581fd8b00d9f3a5580d00acb77cf719a6bc78e3
+coturn/coturn:4.19.2-r0@sha256:ccdbc51e6f072130b0fc9eebda21f8d026d0a25581746c52557e887818011a3f
 ```
 
 It is used as-is. Nothing in this repository builds, patches or vendors coturn
@@ -42,9 +42,9 @@ silently to a new relay version.
   one at a time with drain (ADR 6).
 * The controller cannot work around a coturn limitation by patching coturn.
   Flags that do not exist in the pinned version are not available. The
-  renderer only emits flags that appear in the pinned image's `turnserver
-  --help` output. That output is captured as
-  `internal/relay/testdata/coturn-4.18.0-r0-help.txt` and asserted by a unit
+  renderer only emits flags that appear in the pinned image's `turnserver -h`
+  output. That output is captured as
+  `internal/relay/testdata/coturn-4.19.2-r0-help.txt` and asserted by a unit
   test.
 * Metrics are whatever coturn exposes (ADR 5). Allocation failure codes that
   coturn does not expose are derived from the probe instead.

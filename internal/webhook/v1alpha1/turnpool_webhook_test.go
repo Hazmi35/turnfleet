@@ -20,8 +20,8 @@ import (
 	"github.com/Hazmi35/turnfleet/internal/relay"
 )
 
-const testImage = "coturn/coturn:4.18.0-r0@sha256:" +
-	"bbefd3e1fdfdc0d58770fe01b581fd8b00d9f3a5580d00acb77cf719a6bc78e3"
+const testImage = "coturn/coturn:4.19.2-r0@sha256:" +
+	"ccdbc51e6f072130b0fc9eebda21f8d026d0a25581746c52557e887818011a3f"
 
 // secretRef builds the SecretKeySelector a pool's auth section needs.
 func secretRef(name, key string) *corev1.SecretKeySelector {
@@ -473,7 +473,7 @@ func TestValidateCreate(t *testing.T) {
 		{
 			name: "image without a digest",
 			mutate: func(p *turnfleetv1alpha1.TURNPool) {
-				p.Spec.Dataplane.Image = "coturn/coturn:4.18.0-r0"
+				p.Spec.Dataplane.Image = "coturn/coturn:4.19.2-r0"
 			},
 			wantErr:   true,
 			wantField: "spec.dataplane.image",
