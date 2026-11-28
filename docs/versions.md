@@ -74,11 +74,18 @@ Images are referenced as `tag@sha256:digest`, and the digest is the multi-arch
 index digest unless stated otherwise. A build therefore cannot pick up a
 re-pushed tag.
 
-`COTURN_IMAGE` also carries the tag alone, because the kind cluster is loaded
-with `docker save`, which cannot take an index digest. `COTURN_IMAGE_DIGEST` is
-what that tag must resolve to, and `make load-coturn` verifies the two before
+`COTURN_IMAGE` also carries the tag alone, because the kind nodes are loaded by
+tag and the loader has no form that takes an index digest. `COTURN_IMAGE_DIGEST`
+is what that tag must resolve to, and `make load-coturn` verifies the two before
 loading. Digest pinning of the relay image itself is enforced by the validating
 webhook and covered by the webhook envtest suite.
+
+The loader is not `kind load docker-image`. That target imports the archive with
+`ctr images import --all-platforms`, and `docker save` writes the multi-arch
+coturn index with a blob only for the platform it pulled. The import then looks
+for the other platforms and fails with `content digest ... not found`. `make
+load-coturn` saves the image once and imports it into each node without
+`--all-platforms`, so the node takes its own platform and ignores the rest.
 
 A coturn bump is a Renovate pull request. `renovate.json` extracts the
 `COTURN_IMAGE`/`COTURN_IMAGE_DIGEST` pair as a single dependency, so the two can

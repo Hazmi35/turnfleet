@@ -32,7 +32,7 @@ KUSTOMIZE_VERSION ?= v5.8.2
 HELM_VERSION ?= v4.3.1
 KIND_IMAGE ?= kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5
 # The coturn data plane. COTURN_IMAGE is the tag the kind cluster is loaded
-# with (a multi-arch index digest cannot be loaded with `docker save`), and
+# with (the cluster references the tag, not the index digest), and
 # COTURN_IMAGE_DIGEST is what that tag must resolve to: `make load-coturn`
 # verifies the two before loading. Relay pods in the e2e suite reference the
 # tag, because it is what the cluster has; digest pinning itself is enforced by
@@ -307,15 +307,28 @@ load-images: load-coturn ## Load the controller, probe and coturn images into th
 	$(KIND) load docker-image $(CONTROLLER_IMG) --name $(KIND_CLUSTER)
 	$(KIND) load docker-image $(PROBE_IMG) --name $(KIND_CLUSTER)
 
+# `kind load docker-image` imports the saved archive into every node with
+# `ctr images import --all-platforms`. The coturn tag is a multi-arch index, and
+# `docker save` writes that index with a blob only for the platform it pulled.
+# The import then walks the other platforms, finds no blob for them, and fails
+# with "content digest ... not found" (kind v0.33.0 against the containerd image
+# store Docker 29 ships by default). Saving once and importing per node without
+# `--all-platforms` selects the node's platform and ignores the rest. The
+# controller and probe images are built for one platform, so `kind load` still
+# loads them.
 .PHONY: load-coturn
 load-coturn: ## Pull the pinned coturn image and load it into the kind cluster.
 	$(CONTAINER_TOOL) pull $(COTURN_IMAGE)
 	@digest="$$($(CONTAINER_TOOL) image inspect $(COTURN_IMAGE) --format '{{index .RepoDigests 0}}')"; \
 	case "$$digest" in \
 		*$(COTURN_IMAGE_DIGEST)) echo "coturn image matches the pin: $$digest" ;; \
-		*) echo "coturn image $$COTURN_IMAGE resolves to $$digest, which is not the pinned $(COTURN_IMAGE_DIGEST)" >&2; exit 1 ;; \
+		*) echo "coturn image $(COTURN_IMAGE) resolves to $$digest, which is not the pinned $(COTURN_IMAGE_DIGEST)" >&2; exit 1 ;; \
 	esac
-	$(KIND) load docker-image $(COTURN_IMAGE) --name $(KIND_CLUSTER)
+	@tmp="$$(mktemp -d)"; trap 'rm -rf "$$tmp"' EXIT; \
+	$(CONTAINER_TOOL) save $(COTURN_IMAGE) -o "$$tmp/coturn.tar"; \
+	for node in $$($(KIND) get nodes --name $(KIND_CLUSTER)); do \
+		$(CONTAINER_TOOL) exec -i "$$node" ctr --namespace=k8s.io images import --digests --snapshotter=overlayfs - < "$$tmp/coturn.tar"; \
+	done
 
 .PHONY: install
 install: manifests ## Install the CRDs into the kind cluster.
