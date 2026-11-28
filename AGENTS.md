@@ -156,9 +156,11 @@ Single-context: the vocabulary is the "Glossary" section of this file, the decis
   first, the plain word over the metaphor, no filler. Where two clauses meet,
   write a comma, a colon, parentheses or a second sentence; an em dash or an en
   dash is not one of the choices. This covers `README.md`, `docs/`, the skills
-  this repository owns, code comments and commit messages. The skills vendored
-  from `mattpocock/skills` keep their upstream wording, so their findings go
-  upstream with them.
+  this repository owns, code and API doc comments, commit messages, and the
+  condition, event, error, log and CLI messages people read. Read the
+  `plain-prose` skill before writing or reviewing any of them. The skills
+  vendored from `mattpocock/skills` keep their upstream wording, so their
+  findings go upstream with them.
 
 ## Definition of done
 
