@@ -11,8 +11,8 @@
 #
 # This rule needs an external metrics API that exposes the controller's
 # Prometheus gauges. With prometheus-adapter, add an external rule that emits
-# the per-pool aggregate (the HPA divides an external AverageValue by the number
-# of pods in the scale target's selector):
+# the per-pool aggregate. The HPA divides an external AverageValue by the number
+# of pods in the scale target's selector:
 #
 #   rules:
 #   - seriesQuery: 'turnfleet_relay_ports_in_use{namespace!="",pool!=""}'
@@ -39,8 +39,8 @@ spec:
   # minimum of 1, because a pool with no relay answers nothing.
   minReplicas: 1
   # A relay can only be added where the addressing mode has another address to
-  # place it on (see the README); maxReplicas above the address supply just
-  # parks relays in Pending.
+  # place it on (see the README). A maxReplicas above the address supply leaves
+  # the extra relays in Pending.
   maxReplicas: 6
   metrics:
   - type: External
@@ -50,14 +50,14 @@ spec:
       target:
         type: AverageValue
         # Ports in use per relay. The sample pool's range is 49 ports
-        # (49152-49200), so 40 is where it is nearly full; keep this below the
-        # range's size, because a relay that runs out of ports answers 508
-        # Insufficient Capacity until another address can take a relay.
+        # (49152-49200), so 40 is where it is nearly full. Keep this below the
+        # range's size. A relay that runs out of ports answers 508 Insufficient
+        # Capacity until another address can take a relay.
         averageValue: "40"
   behavior:
-    # Drain is not free: a relay on its way out keeps serving its allocations
-    # until they reach zero or drainTimeout expires, so scale down slowly and
-    # let the operator finish one drain before starting the next.
+    # Drain is not free: a draining relay keeps serving its allocations until
+    # they reach zero or drainTimeout expires. Scale down slowly, so the
+    # controller finishes one drain before starting the next.
     scaleDown:
       stabilizationWindowSeconds: 300
       policies:

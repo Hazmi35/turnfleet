@@ -1,20 +1,20 @@
 # Values for the Turnfleet controller chart.
 #
-# Every field the controller's own manifests set and that a user has an opinion
-# about is here; the rest (the probe paths, the pod security context, the
-# readiness and liveness probes) is fixed in the templates, because config/ fixes
-# it and changing it is not a deployment decision. The defaults render exactly
+# This file holds every field of the controller's manifests that a user may
+# want to change. The rest (the probe paths, the pod security context, the
+# readiness and liveness probes) is fixed in the templates: config/ fixes it,
+# and changing it is not a deployment decision. The defaults render exactly
 # what config/default renders, which `make helm-drift` enforces.
 
-# Prefix on every object the chart creates. It is a value rather than something
-# derived from the release name because the names have to be the ones the
-# project's own manifests give the controller (turnfleet-controller-manager and
-# friends): the drift guard renders the chart and the kustomize overlay and
-# compares them object by object.
+# Prefix on every object the chart creates. It is a value, not derived from the
+# release name. The names must match the ones the project's own manifests give
+# the controller (turnfleet-controller-manager and the others). The drift guard
+# renders the chart and the kustomize overlay and compares them object by
+# object.
 nameOverride: turnfleet
 
-# The manager runs one replica and takes the leader election lease; raising this
-# buys availability, not relay capacity (relay capacity is the port space on the
+# The manager runs one replica and takes the leader election lease. Raising this
+# adds availability, not relay capacity (relay capacity is the port space on the
 # relay addresses).
 replicaCount: 1
 
@@ -25,21 +25,21 @@ image:
   # passes the Makefile's IMAGE_REGISTRY and IMAGE_TAG, so a local install runs
   # the image the Makefile just built.
   tag: ""
-  # The manager image is immutable per release and is loaded into the cluster
-  # rather than pulled on kind, so a cached image is the intended one.
+  # The manager image is immutable per release. On kind it is loaded into the
+  # cluster rather than pulled, so a cached image is the intended one.
   pullPolicy: IfNotPresent
 
 imagePullSecrets: []
 
 # Manager flags. The chart derives the flags from these values in the order
-# config/ ends up with them (the metrics flag first, then leader election and
-# the health probe, then the webhook flags).
+# config/ ends up with them: the metrics flag first, then leader election and
+# the health probe, then the webhook flags.
 #
 # leaderElection: the lease timings stay at controller-runtime's defaults (15s
-# lease, 10s renew deadline, 2s retry), which renew the lease every 2s and
+# lease, 10s renew deadline, 2s retry). These renew the lease every 2s. They
 # restart the manager when the API server is unreachable for longer than 10s. A
 # single replica, or a control plane with one API server, is better served by
-# longer ones, set through extraArgs:
+# longer timings, set through extraArgs:
 #   extraArgs:
 #     - --leader-elect-lease-duration=60s
 #     - --leader-elect-renew-deadline=40s
@@ -56,8 +56,8 @@ metrics:
   enabled: true
   bindAddress: ":8443"
   # true serves metrics over HTTPS with the API server's authentication and
-  # authorization in front; false serves plain HTTP, which is what config/e2e
-  # does so the end-to-end suite can read the endpoint through the API server.
+  # authorization in front. false serves plain HTTP, which config/e2e does so
+  # the end-to-end suite can read the endpoint through the API server.
   secure: true
 
 webhook:

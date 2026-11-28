@@ -1,4 +1,4 @@
-# Allow metrics traffic from pods in namespaces labeled 'metrics: enabled'.
+# Allow metrics traffic from pods in namespaces labelled 'metrics: enabled'.
 # Add this label to namespaces whose pods should scrape metrics.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy

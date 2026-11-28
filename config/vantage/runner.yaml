@@ -4,7 +4,7 @@
 # The vantage runner: it probes every listener URI a pool publishes and writes
 # the result where the controller reads it (docs/adr/0015-vantage-result-delivery.md).
 #
-# The operator does not schedule this Job and does not own these objects. Apply
+# The controller does not schedule this Job and does not own these objects. Apply
 # them yourself, next to the pool they check:
 #
 #   kubectl apply -f config/vantage/runner.yaml     # the CronJob runs every 5m
@@ -12,14 +12,14 @@
 #
 # They are written for the pool `demo` in the `default` namespace, which is what
 # config/samples/turnfleet_v1alpha1_turnpool.yaml creates. For another pool,
-# replace `demo` in the ConfigMap names, the pool name argument and the labels,
-# and replace every `default` namespace field below with that pool's namespace.
+# replace `demo` in the ConfigMap names, the pool name argument and the labels.
+# Also replace every `default` namespace field below with that pool's namespace.
 #
 # A runner is the authoritative check only when it runs outside the cluster's
 # network: from a pod, hairpin NAT and a firewall in front of the relay node are
 # as invisible as they are to the controller. To run it outside, point the same
 # binary at the same ConfigMaps from a machine that can reach the API server
-# (KUBECONFIG) and pass --publish-configmap; nothing else has to change.
+# (KUBECONFIG), and pass --publish-configmap. Nothing else has to change.
 apiVersion: v1
 kind: ServiceAccount
 metadata:
@@ -35,8 +35,8 @@ metadata:
 # grant is namespace-scoped, not name-scoped: `create` cannot be restricted by
 # resourceNames, so a rule that named the ConfigMap would still let the runner
 # create any ConfigMap in the namespace. Nothing else is granted: no access to
-# pods, nodes, the pool's status, or the shared secret beyond the read-only
-# volume mount below (a volume mount is authorized by the node, not by RBAC).
+# pods, nodes or the pool's status. The shared secret is reachable only through
+# the read-only volume mount below, which the node authorizes, not RBAC.
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
@@ -142,8 +142,8 @@ spec:
               readOnly: true
           volumes:
           # The pool's own secret. An operator running this outside the cluster
-          # has to get the value out of band; there is no path that hands it to
-          # a program that is not in the cluster.
+          # has to get the value out of band. No path hands it to a program
+          # that is not in the cluster.
           #
           # No defaultMode: the container is not root and the volume is not
           # fsGroup-owned, so the mounted file has to keep the read bit every

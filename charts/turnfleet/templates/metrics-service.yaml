@@ -15,10 +15,10 @@ metadata:
 spec:
   ports:
     # The port is named https even when the endpoint is plain HTTP
-    # (metrics.secure=false): config/ names it the same way in both
+    # (metrics.secure=false). config/ names it the same way in both
     # configurations, and a ServiceMonitor selects metrics by that name
-    # (config/prometheus/monitor.yaml), so flipping the scheme must not rename
-    # the port out from under it.
+    # (config/prometheus/monitor.yaml). Switching the scheme must not rename
+    # the port.
     - name: https
       port: {{ include "turnfleet.bindPort" .Values.metrics.bindAddress }}
       protocol: TCP

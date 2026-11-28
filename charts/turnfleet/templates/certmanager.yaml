@@ -3,7 +3,7 @@
 #
 # The serving certificates. They are what makes admission webhooks opt-in: the
 # manager reads the serving key from `webhook-server-cert`, and cert-manager
-# fills the webhook configurations' caBundle from the annotation above.
+# fills the webhook configurations' caBundle from their ca-injection annotation.
 {{- if .Values.webhook.enabled }}
 apiVersion: cert-manager.io/v1
 kind: Issuer
@@ -32,10 +32,10 @@ spec:
     name: {{ .Values.webhook.issuerName }}
   secretName: {{ .Values.webhook.certSecretName }}
 ---
-# The metrics endpoint's certificate. Nothing mounts
-# `metrics-server-cert` unless the manager is also told to serve metrics with
-# it, which this chart does not do; config/with-webhook's certmanager carries
-# the same Certificate, so the chart does too rather than diverge from it.
+# The metrics endpoint's certificate. Nothing mounts `metrics-server-cert`
+# unless the manager is also told to serve metrics with it, which this chart
+# does not do. config/with-webhook's certmanager carries the same Certificate,
+# so the chart does too rather than diverge from it.
 apiVersion: cert-manager.io/v1
 kind: Certificate
 metadata:
