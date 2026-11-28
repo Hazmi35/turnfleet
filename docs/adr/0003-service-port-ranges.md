@@ -5,18 +5,18 @@
 
 ## Context
 
-The obvious design for exposing a relay port range on one public IP is a
-Service (or a cloud load balancer) in front of the relay pods. That design does
-not work, and the reasons are worth recording, because the failure mode is
+The obvious design is a Service (or a cloud load balancer) in front of the
+relay pods. It would expose the relay port range on one public IP. That design
+does not work, and the reasons are worth recording, because the failure mode is
 silent.
 
 **Kubernetes Services have no port ranges.** In the pinned API
 (`k8s.io/api@v0.37.1`, `core/v1/types.go`), `ServicePort` has a single
-`int32 port` and an optional `NodePort`, and there is no `endPort` field. Port
+`int32 port` and an optional `NodePort`. There is no `endPort` field. Port
 ranges exist in Kubernetes only in NetworkPolicy
 (`NetworkPolicyPort.EndPort`, KEP-2079). Expressing a 16k-port relay range as a
-Service therefore means 16k `ServicePort` entries, which is beyond the object
-size limits and is still load balanced per flow.
+Service therefore means 16k `ServicePort` entries. That is beyond the object
+size limits, and the Service is still load balanced per flow.
 
 **Cloud load balancers are per-port or single-range at best.**
 
@@ -25,15 +25,15 @@ size limits and is still load balanced per flow.
   this time. NLB listeners are designed to work with a single port per
   listener."
   (<https://www.repost.aws/questions/QUA_GotXcWRnaA0yLBBmNr2Q/nlb-listener-for-port-range>)
-* GCP forwarding rules do accept `portRange`, but one range per rule, and
-  `portRange` is mutually exclusive with `ports` and `allPorts`. A rule also
-  front-ends a backend service whose endpoints are load balanced per flow, not
-  per `(address, port)` pair.
+* GCP forwarding rules do accept `portRange`, but one range per rule. The
+  `portRange` field is mutually exclusive with `ports` and `allPorts`. A rule
+  also front-ends a backend service whose endpoints are load balanced per flow,
+  not per `(address, port)` pair.
   (<https://docs.cloud.google.com/compute/docs/reference/rest/v1/forwardingRules>)
 
 **And even a perfect port-range load balancer would be wrong**, because the
 load balancing decision must be `(relay IP, relay port) → relay process`. L4
-load balancers hash on the whole 5-tuple instead, and peer-originated packets
+load balancers hash on the whole 5-tuple instead. Peer-originated packets
 arrive from an arbitrary source address:port, so they would be sprayed across
 relays.
 
@@ -51,12 +51,12 @@ are narrower, and ADR 19 records them:
 
 No Service, Ingress or cloud load balancer is placed in the relay data path.
 Relay pods run with `hostNetwork: true` and bind their relay port range
-directly on a node address, so the kernel delivers traffic addressed to
+directly on a node address. The kernel then delivers traffic addressed to
 `(node address, port)` to the one process that owns that port (ADR 1).
 
 Consequently the `<pool>-turn-uris` ConfigMap is the only discovery mechanism.
 It holds the list of per-relay `turn:`/`turns:` URIs that the credential issuer
-hands out, and it only ever contains relays that are ready and not draining.
+hands out. It only ever contains relays that are ready and not draining.
 The issuer returns a URI for a relay that actually has capacity, instead of
 one address that fronts a fleet.
 

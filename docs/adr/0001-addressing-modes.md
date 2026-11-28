@@ -4,7 +4,7 @@
 * Date: 2026-10-13
 * Superseded on one point by [0023](0023-relay-bind-decided-on-the-node.md):
   which node address a `HostNetwork` or `PartitionedIP` relay binds. The relay
-  address is still the node's `ExternalIP`, but when the node also has a
+  address is still the node's `ExternalIP`. When the node also has a
   different `InternalIP`, the relay pod decides which of the two it binds. The
   modes, the identities and the capacity below stand.
 * Superseded on one point by [0024](0024-externalippool-bind-address.md): an
@@ -19,11 +19,11 @@ allocation. If it does not, the relay candidate the client advertised never
 works: signalling succeeds, media never flows, and every pod reports healthy.
 
 Running N relays behind one Kubernetes Service that exposes one public IP
-therefore does not add relay capacity. A Service load balances per flow, and it
+therefore does not add relay capacity. A Service load balances per flow. It
 cannot express a port range, so a peer that was told `203.0.113.7:52134` has no
 way to influence which backend receives its packet. Capacity per public IP is
-bounded by the port space, not by the number of processes: 65536 ports, of which
-at most ~16k are usable in practice.
+bounded by the port space, not by the number of processes. The port space is
+65536 ports, of which at most about 16,000 are usable in practice.
 
 The alternative is to give each relay process a public relay identity of its
 own: an address plus a disjoint port range. That range's traffic must then
@@ -36,9 +36,9 @@ Relays run with `hostNetwork: true` on nodes labelled
 their relay port range on a node address. A relay is identified by
 `(relayAddress, portRange)`, which is stable across restarts and controller
 failover. Four addressing modes decide how many relays a node runs and where
-their addresses come from. `PodIP` is the one exception to `hostNetwork: true`:
-its relay address belongs to the pod, so its pod has a network namespace of its
-own (ADR 18). Every other mode binds an address that belongs to the node, and
+their addresses come from. `PodIP` is the one exception to `hostNetwork: true`.
+Its relay address belongs to the pod, so its pod has its own network namespace
+(ADR 18). Every other mode binds an address that belongs to the node, and
 needs the host's network.
 
 | Mode | Relays per node | Relay address | Capacity per node |
@@ -56,20 +56,21 @@ address. See ADR 13 and `docs/capacity-model.md`.
 
 `PartitionedIP` exists because several processes can share one IP, as long as
 each one owns a disjoint range and receives that range's traffic. It raises
-*concurrency* (more processes, more CPU) but not capacity, and the operator says
-so in the status: `portsTotal` sums the slices, and `docs/capacity-model.md`
-states that the sum is bounded by one IP's port space. Total port space per pool
-is `relays × slice`, and the slices never overlap.
+*concurrency* (more processes, more CPU) but not capacity, and the controller
+says so in the status: `portsTotal` sums the slices, and
+`docs/capacity-model.md` states that the sum is bounded by one IP's port space.
+Total port space per pool is `relays × slice`, and the slices never overlap.
 
 The planner moves a relay only when its node or its address disappears. In
 every other case it keeps the identity stable. A controller restart re-derives
-the same identities from the same inputs: the sorted node list, the sorted
-address list, and a stable hash of the identity for the pod name.
+the same identities from the same inputs. Those inputs are the sorted node
+list, the sorted address list, and a stable hash of the identity for the pod
+name.
 
 ## Consequences
 
-* No Service or load balancer is in the relay data path, so the relay range
-  never has to be expressed as Service ports (see ADR 3).
+* No Service or load balancer is in the relay data path. The relay range
+  therefore never has to be expressed as Service ports (see ADR 3).
 * Relay nodes need their listener ports and the relay range open in whatever
   firewall sits in front of them. `docs/capacity-model.md` lists exactly which
   ranges.

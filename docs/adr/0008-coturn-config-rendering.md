@@ -8,9 +8,9 @@
 
 ## Context
 
-A relay needs several things: listener addresses and ports, relay address and
-port range, external address mapping, realm, the shared secret,
-denied/allowed peer ranges, and TLS material. There are two ways to get that
+A relay needs listener addresses and ports, relay address and port range,
+external address mapping, realm, the shared secret, denied and allowed peer
+ranges, and TLS material. There are two ways to get that
 into coturn: a long argument list on the container command, or a rendered
 configuration file.
 
@@ -18,15 +18,15 @@ Arguments are not reviewable, cannot be diffed, and cannot carry a comment
 explaining why a flag is there. They also cannot be validated as a unit, which
 matters because a wrong `--min-port`/`--max-port` silently changes capacity.
 
-There is a second trap: coturn's flag set has changed across releases, and a
-flag that does not exist in the pinned version is either ignored or fatal
-depending on the version. Guessing is not acceptable.
+There is a second trap: coturn's flag set has changed across releases. A flag
+that does not exist in the pinned version is either ignored or fatal, depending
+on the version. Guessing is not acceptable.
 
 ## Decision
 
-`internal/relay` renders one coturn configuration file per relay and the
-controller stores it in a ConfigMap keyed by relay name; the pod mounts it
-read-only and coturn is started with `-c /etc/turnfleet/turnserver.conf`.
+`internal/relay` renders one coturn configuration file per relay. The
+controller stores it in a ConfigMap keyed by relay name. The pod mounts it
+read-only, and coturn is started with `-c /etc/turnfleet/turnserver.conf`.
 
 * Every flag emitted is checked against the pinned image: `turnserver --help`
   of `coturn/coturn:4.18.0-r0` is captured verbatim in
@@ -56,11 +56,11 @@ read-only and coturn is started with `-c /etc/turnfleet/turnserver.conf`.
     inside the configured range.
   * **An IPv6 relay uses the same flags with IPv6 values, and they were verified
     the same way.** `--listening-ip`, `--relay-ip` and `--external-ip` take a
-    bare IPv6 address (`-X` is split on `/`, so a public/private pair needs no
-    brackets), and `--denied-peer-ip` takes IPv6 ranges. Running the pinned
+    bare IPv6 address, and `-X` is split on `/`, so a public/private pair needs
+    no brackets. `--denied-peer-ip` takes IPv6 ranges. Running the pinned
     image with a rendered v6 configuration starts it. A probe then allocates on
-    `::1` and reads the v6 `XOR-RELAYED-ADDRESS`; `-X 2001:db8:ffff::77/fd00::11`
-    is reported as the relayed address instead of the bound one; and a peer in a
+    `::1` and reads the v6 `XOR-RELAYED-ADDRESS`. `-X 2001:db8:ffff::77/fd00::11`
+    is reported as the relayed address instead of the bound one. A peer in a
     denied v6 range is refused with TURN error 403. The v6 values are rendered
     from `::/128`, `::1/128`, `::ffff:0:0/96`, `fc00::/7`, `fe80::/10`,
     `ff00::/8` and the pool's own ranges.
@@ -72,12 +72,11 @@ read-only and coturn is started with `-c /etc/turnfleet/turnserver.conf`.
   a wrong secret is refused with TURN error 401.
 * The rendered config is content-hashed into the pod's
   `turnfleet.hzmi.dev/config-hash` annotation. A change to the config or to the
-  referenced Secret changes the hash, and the relay rolls, one at a time and
+  referenced Secret changes the hash. The relay then rolls, one at a time and
   with drain (ADR 6).
-* Rendering is a pure function of `(pool spec, relay identity, node address)`
-  and is covered by golden files, one per addressing mode, plus a fuzz target
-  that asserts arbitrary specs never produce overlapping port ranges and never
-  panic.
+* Rendering is a pure function of `(pool spec, relay identity, node address)`.
+  Golden files cover it, one per addressing mode. A fuzz target asserts that
+  arbitrary specs never produce overlapping port ranges and never panic.
 
 `spec.dataplane.extraArgs` exists as an escape hatch. Its entries are appended
 verbatim, are part of the hash, and are **not** validated against the pinned
@@ -92,8 +91,8 @@ CRD does not model.
   mechanical, not a review habit.
 * Denied peer ranges are asserted by the golden render tests. The IPv4 golden
   files carry the default list (RFC 1918, RFC 6598, loopback, link-local
-  including `169.254.169.254`, benchmarking, multicast, reserved), and the IPv6
+  including `169.254.169.254`, benchmarking, multicast, reserved). The IPv6
   files carry the family-specific list (loopback, link-local, unique local
-  addresses, multicast and the IPv4-mapped space `::ffff:0:0/96`, which is where
-  the metadata address lives for an IPv6 peer). That a relay denies its own
+  addresses, multicast and the IPv4-mapped space `::ffff:0:0/96`). That space is
+  where the metadata address lives for an IPv6 peer. That a relay denies its own
   cluster's addresses is an e2e case, not a unit test.

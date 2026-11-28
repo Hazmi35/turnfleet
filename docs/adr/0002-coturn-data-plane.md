@@ -7,8 +7,8 @@
 
 Turnfleet needs a TURN data plane. Writing one is a multi-year project (RFC 5766
 plus 5780, 6062, 6156, 8656 and the ICE/RTP interop matrix that follows). The
-operator's job is placement, addressing, capacity accounting and observability,
-not the relay itself.
+controller's job is placement, addressing, capacity accounting and
+observability, not the relay itself.
 
 The project is licensed AGPL-3.0-only. Vendoring a third-party data plane into
 the repository would have three results:
@@ -27,7 +27,7 @@ coturn/coturn:4.18.0-r0@sha256:bbefd3e1fdfdc0d58770fe01b581fd8b00d9f3a5580d00acb
 ```
 
 It is used as-is. Nothing in this repository builds, patches or vendors coturn
-sources, and the image keeps its own BSD-3-Clause license. The operator only
+sources, and the image keeps its own BSD-3-Clause license. The controller only
 writes coturn configuration (mounted from a Secret, see ADR 20) and passes a
 small set of flags verified against that exact image.
 
@@ -40,8 +40,8 @@ float to a new relay version.
 
 * Relay upgrades are explicit: bump the digest in the pool spec, relays roll
   one at a time with drain (ADR 6).
-* The operator cannot work around a coturn limitation by patching coturn. Flags
-  that do not exist in the pinned version are not available, because the
+* The controller cannot work around a coturn limitation by patching coturn.
+  Flags that do not exist in the pinned version are not available. The
   renderer only emits flags that appear in the pinned image's `turnserver
   --help` output. That output is captured as
   `internal/relay/testdata/coturn-4.18.0-r0-help.txt` and asserted by a unit

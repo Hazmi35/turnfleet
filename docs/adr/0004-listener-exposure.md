@@ -11,9 +11,9 @@ question is whether they should be.
 
 A client authenticates against the listener, then receives an allocation and a
 relayed transport address. If the listener is a load-balanced Service, the
-client's first packets can land on relay A while the allocation it ends up
-holding is on relay B. Worse, a client that is handed a URI for a relay that is
-draining or out of ports gets a 508 only after the ICE gathering phase. That is
+client's first packets can land on relay A. The allocation it ends up holding
+is on relay B. Worse, a client can be handed a URI for a relay that is draining
+or out of ports. It then gets a 508 only after the ICE gathering phase. That is
 exactly the silent failure this project exists to remove.
 
 ## Decision
@@ -26,8 +26,8 @@ their allocation.
 The rendering rules that follow from this:
 
 * `spec.listeners[].port` is per relay and must not fall inside
-  `spec.relayPortRange` (the validating webhook rejects it: binding a listener
-  inside the relay range means the first allocation can fail to bind).
+  `spec.relayPortRange`. The validating webhook rejects it, because binding a
+  listener inside the relay range means the first allocation can fail to bind.
 * Listener ports are unique within a pool, and the same port is reused on every
   relay (`name` + `protocol` identifies a listener, not an address).
 * TLS listeners reference a Secret in the pool's namespace
