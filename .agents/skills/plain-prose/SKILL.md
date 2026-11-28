@@ -11,9 +11,9 @@ Write so that a reader understands the text on the first read, without losing a 
 
 ## Steps
 
-1. Name the reader and what they must know or do after reading: an operator debugging a pool, a reviewer, the maintainer six months on, a coding agent. Write that and nothing else.
-2. Read [`SURFACES.md`](SURFACES.md) for the surface you are writing (docs, ADR, comment, API field, commit, condition, event, error, log, CLI). Then draft with the rules below.
-3. Review the draft with the four RASA passes, in order. The draft is done when a full round of all four passes changes nothing.
+1. Name the reader and what they must know or do after reading: a cluster administrator debugging a pool, a reviewer, the maintainer six months on, a coding agent. Write that and nothing else.
+2. Read `.agents/skills/plain-prose/SURFACES.md` for the surface you are writing (docs, ADR, comment, API field, commit, condition, event, error, log, CLI, issue). Then draft with the rules below.
+3. Review the draft with the four RASA passes, in order. The draft is done when a confirming round (see Review: RASA) reports nothing.
 
 ## Writing rules
 
@@ -21,7 +21,7 @@ Write so that a reader understands the text on the first read, without losing a 
 
 - Conclusion first. The document, each section, each paragraph and each sentence open with the point. Detail and background follow.
 - One idea per sentence, one topic per paragraph. A sentence with two ideas becomes two sentences.
-- Aim for 12 to 20 words a sentence and split anything past 25. Vary the length so the text does not drone.
+- Aim for 12 to 20 words a sentence and split anything past 25. Vary the length so the text does not drone. Quoted evidence, command output, code, table cells, URLs, path lines, `nolint` lines, and an ADR's status and date lines keep their shape. A list of names is a list, not a long sentence.
 - The actor is the subject: "the controller deletes the pod", not "the pod is deleted". Keep the passive only when the actor is unknown or does not matter.
 - A numbered list when order matters, a bulleted list for peers, a table when items share attributes. A sentence that holds three or more figures becomes a list or a table.
 
@@ -29,10 +29,10 @@ Write so that a reader understands the text on the first read, without losing a 
 
 - One exact word, kept. Use the Glossary term every time: a synonym makes the reader ask whether it names a second thing.
 - The everyday word: use (not utilise or leverage), help (not facilitate), start (not initiate), about (not regarding), to or so that (not in order to), show (not surface or demonstrate).
-- A word with a domain meaning keeps only that meaning. "Address" is an IP, so the verb is "fix" or "handle". "Replicas" is only the Kubernetes count. "Drain", "allocation" and "pool" mean what the Glossary says.
+- A word with a domain meaning keeps only that meaning. "Address" is an IP, so the verb is "fix" or "handle". "Replicas" is only a Kubernetes count: `spec.replicas`, the manager Deployment, and "replicas behind one address add nothing". "Drain", "allocation" and "pool" mean what the Glossary says, and so do "operator", "controller" and "cluster administrator".
 - Literal over figurative. Idioms and metaphors (seamless, robust, under the hood, out of the box, low-hanging fruit) cost a non-native reader and a translation tool the most. Name the property instead: "survives a node restart", not "robust".
 - Every word carries meaning. Cut quite, various, simply, just, basically, note that, it is worth noting, going forward. "Simply" and "just" also tell a stuck reader that the step was easy.
-- An acronym is expanded on its first use in a document, unless every reader of that document knows it.
+- An acronym is expanded on its first use in a document, unless it is in the known list in `SURFACES.md`. A product name is expanded the same way, and the vendor never goes before an abbreviation that already holds it ("GKE", not "Google GKE").
 - "For example", "that is" and "and so on", written out. The same for "and/or" (pick one, or say both) and "&".
 
 ### Respect
@@ -45,7 +45,7 @@ Write so that a reader understands the text on the first read, without losing a 
 ### Numbers, dates and units
 
 - A unit on every quantity: `30s`, 250 ms, 48 ports.
-- A count with its total: "12 of 48 ports in use". The API carries no ratio, and the reader can check a count.
+- A count with its total: "12 of 48 ports in use". The API carries no ratio, and the reader can check a count. Give a total only when it counts the same set as the number; otherwise keep the bare count.
 - A large number with what it means: "16,384 ports, so at most 16,384 allocations on that address".
 - Ranges in prose with "to": "ports 49152 to 49199". Inside backticks, the form the config takes: `49152-49199`.
 - Dates in ISO 8601 (`2026-11-03`) and times in 24-hour UTC with the zone (`14:00 UTC`). Both read the same in every locale.
@@ -53,9 +53,9 @@ Write so that a reader understands the text on the first read, without losing a 
 
 ### Form
 
-- UK spelling, as the repository already writes it: behaviour, honour, labelled, synchronisation.
+- UK spelling, as the repository already writes it: behaviour, honour, labelled, synchronisation. Keep a US form the repository or its ecosystem already fixes: license, `LICENSE`, identifiers and API names.
 - Sentence case for headings, with no closing punctuation.
-- Bold only for the lead term of a definition item. Emphasis comes from the order of the sentence, not from bold, italics or capitals.
+- Bold only for a lead: the term of a definition item, or the label of a list item or paragraph (a step, a rejected option, a decision). Emphasis comes from the order of the sentence, not from bold, italics or capitals.
 - Link text names its target: "the drain ADR", never "here".
 - Name the thing, not its position: "the `Ready` condition", not "the condition above".
 
@@ -67,3 +67,5 @@ RASA is a four-pass review. The name is the Indonesian word *rasa* (taste, feel,
 2. **Accurate** (*akurat*). Go word by word. Each word means exactly what you intend, brings no extra connotation, and matches the Glossary. Each claim about behaviour matches what the code does today.
 3. **Substantive** (*sarat makna*, full of meaning). Ask what each sentence adds. A sentence the reader loses nothing without goes. A long section that says little shrinks to the line that matters.
 4. **Authentic** (*alami*, natural). Read it as its reader. It sounds like an engineer explaining the system to a colleague, not a template, a press release or a translation. Formal is fine and stiff is not: "you can drain a relay at any time", not "draining of the relay may be performed at any time".
+
+A round is a full read of the whole file, not of the lines just edited, and not a scan. The confirming round is done by a reader who reports and does not edit. The file is done when that round reports nothing.

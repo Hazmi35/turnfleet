@@ -31,7 +31,7 @@ The reader is the maintainer six months on.
 
 `api/v1alpha1` comments become `docs/api.md` and the `kubectl explain` text. The reader is the person writing a `TURNPool`.
 
-- The comment opens with the JSON field name as the subject: "relayPortRange is the pool's UDP port space." (`kubeapilinter` checks it.)
+- The comment opens with the JSON field name as the subject: "relayPortRange is the pool's relay port space." (`kubeapilinter` checks it.)
 - Then, as they apply: the unit, the default, whether it is immutable and why, and what happens at its limit.
 - The kubebuilder markers follow the prose. A marker is not part of the sentence.
 
@@ -45,10 +45,10 @@ The reader runs `git log` or `git blame` to learn why a line changed.
 
 ## Status conditions
 
-The reader is an operator reading `kubectl describe` during an incident.
+The reader is a cluster administrator reading `kubectl describe` during an incident.
 
 - `Reason` is an UpperCamelCase token that machines match on. It stays stable.
-- The message is a lowercase sentence with no closing period: "2 of 2 relays are ready".
+- The message is a lowercase sentence with no closing period: "2 of 2 relays are ready". It stays one clause chain: join clauses with a colon or a semicolon, never a full stop and a capital. The 25-word limit gives way to this.
 - When the state is not the desired one, the message says why and what unblocks it: "the pool's auth secret could not be read, so the probe cannot authenticate".
 
 ## Events
@@ -61,9 +61,9 @@ The reader scans `kubectl get events` for what happened to a pool.
 
 ## Errors
 
-Two readers: the operator who sees the chain in a condition or a log, and the person whose manifest a webhook rejected.
+Two readers: the cluster administrator who sees the chain in a condition or a log, and the person whose manifest a webhook rejected.
 
-- A Go error string is lowercase with no closing punctuation, so it reads as one line under `%w` (`staticcheck` and `revive` check it).
+- A Go error string is lowercase with no closing punctuation, so it reads as one line under `%w` (`staticcheck` and `revive` check it). It stays one clause chain: join with a colon or a semicolon, never a full stop and a capital. A test skip reason may hold several sentences.
 - A wrap names the action that failed, with its object: `deleting drained relay %s: %w`. The whole chain then reads as a path from the reconcile to the cause.
 - A webhook message says what the field must be, not only that it is wrong, and why when the reason is not obvious: "a relay port range is required: capacity is the number of ports in it".
 
@@ -81,3 +81,14 @@ The reader runs `turnfleet-probe`, often from a script.
 - Flag help is a lowercase phrase with no closing period. It gives the unit and the default when they are not obvious, and the reason behind a warning: "prefer --secret-file: a command line is visible to other processes".
 - An argument error on stderr names the flag and what it needs: "--uri is required".
 - Output a script parses (`--json`) keeps its shape across releases. Output for people may change.
+
+## Issues
+
+The reader is the person who picks the issue up, often without the history.
+
+- Link to the document that owns a fact (`docs/versions.md`, an ADR) instead of copying it. A copy drifts from the source.
+- The acceptance criteria stay a task list of short items.
+
+## Known acronyms
+
+Every reader of this repository knows these, so they are never expanded: TURN, NAT, TLS, UDP, TCP, IP, API, URI, JSON, YAML, CLI, CI, CRD, RBAC, CIDR, RFC, HTTP, gRPC, HMAC, ADR, e2e. Expand every other acronym on its first use in each document.

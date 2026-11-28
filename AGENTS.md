@@ -28,11 +28,11 @@ nothing. This file is the only instruction file for every agent.
   decides which one it binds, by whether the node holds the `ExternalIP` on an
   interface (ADR 23). The node annotation `turnfleet.hzmi.dev/relay-bind`
   skips that decision.
-* **Declared address**: one of the addresses an operator reserves for a `PodIP`
-  relay on a relay node, in the node annotation
-  `turnfleet.hzmi.dev/relay-pod-addresses`. The operator owns the IPAM and
-  attaches the address; the relay binds and advertises it. A declaration may
-  carry the prefix length the pod's attachment should request.
+* **Declared address**: one of the addresses the cluster administrator reserves
+  for a `PodIP` relay on a relay node, in the node annotation
+  `turnfleet.hzmi.dev/relay-pod-addresses`. The cluster administrator owns the
+  IPAM and attaches the address; the relay binds and advertises it. A
+  declaration may carry the prefix length the pod's attachment should request.
 * **Attachment**: the Multus `NetworkAttachmentDefinition` a `PodIP` relay pod
   is attached to (`spec.addressing.podIP.attachmentRef`). It is where a declared
   address reaches the pod; without one the pod uses its own address on the
@@ -47,6 +47,12 @@ nothing. This file is the only instruction file for every agent.
 * **Vantage runner**: the process that probes every listener URI a pool
   publishes from a vantage point and publishes the result, so the controller
   reports it as `ReachableFromVantage`.
+* **Operator**: Turnfleet as software, in the Kubernetes sense (what
+  CloudNativePG is for PostgreSQL). Never the person.
+* **Controller**: the running reconciler, `turnfleet-controller`.
+* **Cluster administrator**: the person who runs the cluster and owns nodes,
+  IPAM and firewalls. Guides address them as "you"; ADRs, comments and messages
+  say "the cluster administrator". Never "operator" or "cluster operator".
 
 Conventions that are load-bearing: API group `turnfleet.hzmi.dev`, version
 `v1alpha1`, kind `TURNPool` (plural `turnpools`, short `tpool`); label,
@@ -154,12 +160,13 @@ Single-context: the vocabulary is the "Glossary" section of this file, the decis
   there in the same change.
 * Prose is written for a first-pass reader: one idea per sentence, the subject
   first, the plain word over the metaphor, no filler. Where two clauses meet,
-  write a comma, a colon, parentheses or a second sentence; an em dash or an en
-  dash is not one of the choices. This covers `README.md`, `docs/`, the skills
-  this repository owns, code and API doc comments, commit messages, and the
-  condition, event, error, log and CLI messages people read. Read the
-  `plain-prose` skill before writing or reviewing any of them. The skills
-  vendored from `mattpocock/skills` keep their upstream wording, so their
+  write a comma, a colon, parentheses or a second sentence; an em dash, an en
+  dash or a spaced hyphen used as a dash is not one of the choices. This covers
+  `README.md`, `docs/`, the skills this repository owns, code and API doc
+  comments, commit messages, and the condition, event, error, log and CLI
+  messages people read. Read the `plain-prose` skill before writing or
+  reviewing any of them. The skills vendored from `mattpocock/skills` keep
+  their upstream wording, so their
   findings go upstream with them.
 
 ## Definition of done
