@@ -85,10 +85,10 @@ spec:
                             holds, or a public address the network translates to a local address the node
                             holds (bindAddress).
 
-                            The rules below hold on every install, because the API server evaluates them
-                            and the validating webhook is optional. The webhook adds the checks across
-                            entries, and clearer messages. It also catches the one spelling of "equal"
-                            the rules do not: the same address written two ways.
+                            The CEL rules on this type hold on every install, because the API server
+                            evaluates them and the validating webhook is optional. The webhook adds the
+                            checks across entries, and clearer messages. It also catches the one case of
+                            "equal" the rules miss: the same address written two ways.
                           properties:
                             address:
                               description: |-
@@ -102,12 +102,13 @@ spec:
                               description: |-
                                 bindAddress is the local address the relay binds, for an address the node
                                 does not hold. Set it when address is a public address that the network
-                                translates to one the node does (1:1 NAT, such as a cloud provider's public
-                                address): the relay binds bindAddress and advertises address. It must be an
-                                address of the same family as address, and the node must hold it on an
-                                interface. Leave it unset when the node holds address itself, and the relay
-                                binds address. Changing it replaces the relay and keeps its identity. The
-                                relay drains first, as for any configuration change (spec.drainTimeout).
+                                translates to one the node does hold (1:1 NAT, such as a cloud provider's
+                                public address). The relay then binds bindAddress and advertises address.
+                                It must be an address of the same family as address, and the node must
+                                hold it on an interface. Leave it unset when the node holds address
+                                itself, and the relay binds address. Changing it replaces the relay and
+                                keeps its identity. The relay drains first, as for any configuration
+                                change (spec.drainTimeout).
                               maxLength: 45
                               minLength: 1
                               type: string
@@ -186,11 +187,10 @@ spec:
                   podIP:
                     description: |-
                       podIP configures AddressingModePodIP and is forbidden for the other
-                      modes. For PodIP it is optional and binary. A non-empty attachmentRef
-                      names the attachment whose address the relay binds and advertises. The
-                      zero value is the mode's only other spelling: the relay binds its own
-                      pod address on the cluster's default network. `podIP: {}` is neither,
-                      and the schema refuses it.
+                      modes. For PodIP it is optional. A non-empty attachmentRef names the
+                      attachment whose address the relay binds and advertises. Leaving podIP out
+                      is the only other choice: the relay binds its own pod address on the
+                      cluster's default network. The schema rejects `podIP: {}`.
                     properties:
                       attachmentRef:
                         description: |-
@@ -200,14 +200,13 @@ spec:
                           the pod. It is immutable, like mode and family, because a different
                           attachment changes which address a relay holds.
 
-                          A non-empty attachmentRef is the statement that the relay uses an
-                          attachment. The block's zero value is the mode's only other spelling: no
-                          secondary interface, with the relay binding its own pod address on the
-                          cluster's default network. That address must likewise be reserved and
-                          individually routable. The block refuses the empty value and the schema
-                          refuses `podIP: {}`, so neither is a spelling at all. The minimum length
-                          is also what lets a plain string, rather than a pointer, mean this: ""
-                          cannot be "set".
+                          A non-empty attachmentRef means the relay uses an attachment. The only
+                          other choice is to leave podIP out: the relay then has no secondary
+                          interface and binds its own pod address on the cluster's default network.
+                          That address must likewise be reserved and individually routable. The
+                          schema rejects an empty attachmentRef and `podIP: {}`. The minimum length
+                          also lets a plain string, rather than a pointer, carry this meaning: ""
+                          cannot count as set.
                         minLength: 1
                         type: string
                     type: object
@@ -367,9 +366,9 @@ spec:
                     port:
                       description: |-
                         port is the base listener port. Relays that own their address serve
-                        exactly this port. In PartitionedIP mode, where several relays share one
-                        address, each relay serves port + its slot index, because a listening
-                        socket can only be bound once per address. The ports a pool uses must not
+                        exactly this port. In PartitionedIP mode, several relays share one
+                        address, so each relay serves port + its slot index: a listening socket
+                        can only be bound once per address. The ports a pool uses must not
                         overlap spec.relayPortRange, because a listener and an allocation cannot
                         share a port.
                       format: int32
@@ -427,9 +426,9 @@ spec:
                     description: |-
                       deniedCIDRs are rendered as coturn --denied-peer-ip entries. When empty,
                       the webhook defaults them to RFC 1918, RFC 6598, loopback and link-local
-                      (including 169.254.169.254), which also covers the cluster pod and service
-                      CIDRs in the common case. The controller always appends the pod CIDRs it
-                      observes on the relay nodes.
+                      (including 169.254.169.254). In the common case that also covers the
+                      cluster pod and service CIDRs. The controller always appends the pod CIDRs
+                      it observes on the relay nodes.
                     items:
                       type: string
                     type: array

@@ -34,7 +34,7 @@ _Appears in:_
 | --- | --- |
 | `IPv4` | AddressingFamilyIPv4 places relays on IPv4 addresses only. It is the<br />default, and every pool planned before this field existed uses it.<br /> |
 | `IPv6` | AddressingFamilyIPv6 places relays on IPv6 addresses only.<br /> |
-| `DualStack` | AddressingFamilyDualStack plans the mode's relay set once per family. On<br />a node that has both addresses, that is one relay identity per family,<br />and each relay identity owns the whole port range, so two addresses give<br />two port spaces.<br /> |
+| `DualStack` | AddressingFamilyDualStack plans the mode's relay set once per family. On<br />a node that has both addresses, that is one relay identity per family.<br />Each relay identity owns the whole port range, so two addresses give two<br />port spaces.<br /> |
 
 
 #### AddressingMode
@@ -55,9 +55,9 @@ _Appears in:_
 
 | Field | Description |
 | --- | --- |
-| `HostNetwork` | AddressingModeHostNetwork runs exactly one relay per relay node. The relay<br />advertises the node's ExternalIP (or the turnfleet.hzmi.dev/relay-address<br />override), and binds the ExternalIP when the node holds it on an<br />interface or the InternalIP when it does not, as on a 1:1 NAT cloud. The<br />relay pod decides when it starts. The node annotation<br />turnfleet.hzmi.dev/relay-bind (InternalIP or ExternalIP) skips the<br />decision. Capacity grows with the number of labelled nodes.<br /> |
+| `HostNetwork` | AddressingModeHostNetwork runs exactly one relay per relay node. The relay<br />advertises the node's ExternalIP (or the turnfleet.hzmi.dev/relay-address<br />override). It binds the ExternalIP when the node holds it on an interface,<br />and the InternalIP when it does not, as on a 1:1 NAT cloud. The relay pod<br />decides at start which one to bind. The node annotation<br />turnfleet.hzmi.dev/relay-bind (InternalIP or ExternalIP) skips the<br />decision. Capacity grows with the number of labelled nodes.<br /> |
 | `ExternalIPPool` | AddressingModeExternalIPPool runs one relay per address declared in<br />addressing.externalIPPool.addresses. Each is an address the named node<br />holds, or a public address the network translates to a local address the<br />node holds (bindAddress). Capacity grows with the number of declared<br />addresses.<br /> |
-| `PartitionedIP` | AddressingModePartitionedIP runs several relays per node on the node's<br />single address, each owning a disjoint slice of the relay port range. It<br />adds concurrency and isolation but NOT capacity. The sum of the slices is<br />still one IP's port space.<br /> |
+| `PartitionedIP` | AddressingModePartitionedIP runs several relays per node on the node's<br />single address, each owning a disjoint slice of the relay port range. It<br />adds concurrency and isolation but not capacity. The sum of the slices is<br />still one IP's port space.<br /> |
 | `PodIP` | AddressingModePodIP runs one relay per address the relay nodes reserve<br />for the pool. Each relay runs in an ordinary pod (hostNetwork: false)<br />that binds and advertises the address the pod itself holds, on the<br />cluster's default network or on a Multus NetworkAttachmentDefinition<br />named by addressing.podIP.attachmentRef. Capacity grows with the number<br />of reserved addresses, exactly as in ExternalIPPool. See<br />docs/adr/0018-addressing-mode-podip.md.<br /> |
 
 
@@ -78,7 +78,7 @@ _Appears in:_
 | `family` _[AddressingFamily](#addressingfamily)_ | family is the address family the pool's relay addresses belong to. It is<br />immutable for the same reason mode is. Changing it changes the address,<br />or half the addresses, of every relay, and strands live allocations.<br />IPv4 keeps the pool on the node's IPv4 addresses. IPv6 plans on IPv6<br />addresses only. DualStack plans the mode's relay set once per family,<br />so a node with both addresses runs two relays and offers two port<br />spaces. | IPv4 | Enum: [IPv4 IPv6 DualStack] <br />Optional: \{\} <br /> |
 | `externalIPPool` _[ExternalIPPoolSpec](#externalippoolspec)_ | externalIPPool configures AddressingModeExternalIPPool and must be set<br />(with at least one address) when mode is ExternalIPPool. Forbidden for the<br />other modes. |  | Optional: \{\} <br /> |
 | `partitionedIP` _[PartitionedIPSpec](#partitionedipspec)_ | partitionedIP configures AddressingModePartitionedIP and must be set when<br />mode is PartitionedIP. Forbidden for the other modes. |  | Optional: \{\} <br /> |
-| `podIP` _[PodIPSpec](#podipspec)_ | podIP configures AddressingModePodIP and is forbidden for the other<br />modes. For PodIP it is optional and binary. A non-empty attachmentRef<br />names the attachment whose address the relay binds and advertises. The<br />zero value is the mode's only other spelling: the relay binds its own<br />pod address on the cluster's default network. `podIP: \{\}` is neither,<br />and the schema refuses it. |  | AtLeastOneOf: [attachmentRef] <br />Optional: \{\} <br /> |
+| `podIP` _[PodIPSpec](#podipspec)_ | podIP configures AddressingModePodIP and is forbidden for the other<br />modes. For PodIP it is optional. A non-empty attachmentRef names the<br />attachment whose address the relay binds and advertises. Leaving podIP out<br />is the only other choice: the relay binds its own pod address on the<br />cluster's default network. The schema rejects `podIP: \{\}`. |  | AtLeastOneOf: [attachmentRef] <br />Optional: \{\} <br /> |
 
 
 #### AuthSpec
@@ -124,10 +124,10 @@ ExternalAddress is one address a relay advertises: an address the named node
 holds, or a public address the network translates to a local address the node
 holds (bindAddress).
 
-The rules below hold on every install, because the API server evaluates them
-and the validating webhook is optional. The webhook adds the checks across
-entries, and clearer messages. It also catches the one spelling of "equal"
-the rules do not: the same address written two ways.
+The CEL rules on this type hold on every install, because the API server
+evaluates them and the validating webhook is optional. The webhook adds the
+checks across entries, and clearer messages. It also catches the one case of
+"equal" the rules miss: the same address written two ways.
 
 
 
@@ -138,7 +138,7 @@ _Appears in:_
 | --- | --- | --- | --- |
 | `nodeName` _string_ | nodeName is the node that holds address, or holds bindAddress when that is<br />set. |  | MinLength: 1 <br />Required: \{\} <br /> |
 | `address` _string_ | address is the address the relay advertises in XOR-RELAYED-ADDRESS. It is<br />also the address the relay binds, unless bindAddress is set. Together with<br />the relay port range it is the relay's identity. |  | MaxLength: 45 <br />MinLength: 1 <br />Required: \{\} <br /> |
-| `bindAddress` _string_ | bindAddress is the local address the relay binds, for an address the node<br />does not hold. Set it when address is a public address that the network<br />translates to one the node does (1:1 NAT, such as a cloud provider's public<br />address): the relay binds bindAddress and advertises address. It must be an<br />address of the same family as address, and the node must hold it on an<br />interface. Leave it unset when the node holds address itself, and the relay<br />binds address. Changing it replaces the relay and keeps its identity. The<br />relay drains first, as for any configuration change (spec.drainTimeout). |  | MaxLength: 45 <br />MinLength: 1 <br />Optional: \{\} <br /> |
+| `bindAddress` _string_ | bindAddress is the local address the relay binds, for an address the node<br />does not hold. Set it when address is a public address that the network<br />translates to one the node does hold (1:1 NAT, such as a cloud provider's<br />public address). The relay then binds bindAddress and advertises address.<br />It must be an address of the same family as address, and the node must<br />hold it on an interface. Leave it unset when the node holds address<br />itself, and the relay binds address. Changing it replaces the relay and<br />keeps its identity. The relay drains first, as for any configuration<br />change (spec.drainTimeout). |  | MaxLength: 45 <br />MinLength: 1 <br />Optional: \{\} <br /> |
 
 
 #### ExternalIPPoolSpec
@@ -195,7 +195,7 @@ _Appears in:_
 | --- | --- | --- | --- |
 | `name` _string_ | name identifies the listener within the pool, for example "turn" or<br />"turns". It must be unique within spec.listeners. |  | MaxLength: 63 <br />MinLength: 1 <br />Required: \{\} <br /> |
 | `protocol` _[ListenerProtocol](#listenerprotocol)_ | protocol is the transport the listener accepts. |  | Enum: [udp tcp tls] <br />Required: \{\} <br /> |
-| `port` _integer_ | port is the base listener port. Relays that own their address serve<br />exactly this port. In PartitionedIP mode, where several relays share one<br />address, each relay serves port + its slot index, because a listening<br />socket can only be bound once per address. The ports a pool uses must not<br />overlap spec.relayPortRange, because a listener and an allocation cannot<br />share a port. |  | Maximum: 65535 <br />Minimum: 1 <br />Required: \{\} <br /> |
+| `port` _integer_ | port is the base listener port. Relays that own their address serve<br />exactly this port. In PartitionedIP mode, several relays share one<br />address, so each relay serves port + its slot index: a listening socket<br />can only be bound once per address. The ports a pool uses must not<br />overlap spec.relayPortRange, because a listener and an allocation cannot<br />share a port. |  | Maximum: 65535 <br />Minimum: 1 <br />Required: \{\} <br /> |
 | `tlsSecretRef` _[LocalObjectReference](https://kubernetes.io/docs/reference/generated/kubernetes-api/v/#localobjectreference-v1-core)_ | tlsSecretRef is the Secret holding the listener's certificate, with the<br />usual tls.crt and tls.key keys. It is required for protocol tls and<br />forbidden otherwise. Rotating it changes every relay's config hash and<br />rolls the pool one relay at a time. |  | Optional: \{\} <br /> |
 
 
@@ -232,7 +232,7 @@ _Appears in:_
 
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
-| `deniedCIDRs` _string array_ | deniedCIDRs are rendered as coturn --denied-peer-ip entries. When empty,<br />the webhook defaults them to RFC 1918, RFC 6598, loopback and link-local<br />(including 169.254.169.254), which also covers the cluster pod and service<br />CIDRs in the common case. The controller always appends the pod CIDRs it<br />observes on the relay nodes. |  | Optional: \{\} <br /> |
+| `deniedCIDRs` _string array_ | deniedCIDRs are rendered as coturn --denied-peer-ip entries. When empty,<br />the webhook defaults them to RFC 1918, RFC 6598, loopback and link-local<br />(including 169.254.169.254). In the common case that also covers the<br />cluster pod and service CIDRs. The controller always appends the pod CIDRs<br />it observes on the relay nodes. |  | Optional: \{\} <br /> |
 | `allowedCIDRs` _string array_ | allowedCIDRs are rendered as coturn --allowed-peer-ip entries and take<br />precedence over deniedCIDRs for the addresses they name. |  | Optional: \{\} <br /> |
 
 
@@ -259,10 +259,10 @@ _Appears in:_
 
 PodIPSpec configures AddressingModePodIP.
 
-The addresses themselves are declared by the operator on the relay nodes, in
-the turnfleet.hzmi.dev/relay-pod-addresses annotation (one address per relay,
-stable and reserved). IPAM is a prerequisite this operator does not own and
-cannot enumerate, so the operator attaches the address, and the operator
+The cluster operator declares the addresses on the relay nodes, in the
+turnfleet.hzmi.dev/relay-pod-addresses annotation (one address per relay,
+stable and reserved). IPAM is a prerequisite that the controller does not own
+and cannot enumerate, so the cluster operator attaches each address and
 declares it. The controller reads each scheduled pod's own address back and
 treats a relay whose address changed as a drain, never as a silent
 re-advertise (docs/adr/0006-drain-semantics.md).
@@ -282,17 +282,17 @@ _Appears in:_
 
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
-| `attachmentRef` _string_ | attachmentRef names the Multus NetworkAttachmentDefinition the relay pods<br />attach, in the pool's namespace ("name") or in another one<br />("namespace/name"). The attachment is where the declared address reaches<br />the pod. It is immutable, like mode and family, because a different<br />attachment changes which address a relay holds.<br />A non-empty attachmentRef is the statement that the relay uses an<br />attachment. The block's zero value is the mode's only other spelling: no<br />secondary interface, with the relay binding its own pod address on the<br />cluster's default network. That address must likewise be reserved and<br />individually routable. The block refuses the empty value and the schema<br />refuses `podIP: \{\}`, so neither is a spelling at all. The minimum length<br />is also what lets a plain string, rather than a pointer, mean this: ""<br />cannot be "set". |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `attachmentRef` _string_ | attachmentRef names the Multus NetworkAttachmentDefinition the relay pods<br />attach, in the pool's namespace ("name") or in another one<br />("namespace/name"). The attachment is where the declared address reaches<br />the pod. It is immutable, like mode and family, because a different<br />attachment changes which address a relay holds.<br />A non-empty attachmentRef means the relay uses an attachment. The only<br />other choice is to leave podIP out: the relay then has no secondary<br />interface and binds its own pod address on the cluster's default network.<br />That address must likewise be reserved and individually routable. The<br />schema rejects an empty attachmentRef and `podIP: \{\}`. The minimum length<br />also lets a plain string, rather than a pointer, carry this meaning: ""<br />cannot count as set. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 
 
 #### PortRange
 
 
 
-PortRange is an inclusive range of ports a relay may allocate, for both relay
-transports, because coturn builds its UDP and TCP relay port maps from this
-one range. A TCP relay endpoint therefore consumes the same port space as a
-UDP one.
+PortRange is an inclusive range of ports a relay may allocate. It covers
+both relay transports, because coturn builds its UDP and TCP relay port maps
+from this one range. A TCP relay endpoint therefore consumes the same port
+space as a UDP one.
 
 A relay's capacity in concurrent allocations equals the number of ports in
 its range. Ranges of relays that share one address must not overlap. The
