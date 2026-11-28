@@ -16,18 +16,18 @@ import (
 )
 
 // PodIP mode is the one mode whose relay address is held by the pod rather
-// than by the node, so everything address-related about it lives here: how the
-// operator declares the address, how the pod is asked for it, and how the
-// controller reads back what the pod actually got.
+// than by the node. Three things about it live here. The cluster operator
+// declares the address, the pod is asked for it, and the controller reads back
+// what the pod actually got.
 //
 // The address is declared on the relay node
-// (turnfleet.hzmi.dev/relay-pod-addresses), which is what makes the relay
-// identity knowable before the pod exists: the pod name is derived from
-// (address, port range), so an address that only arrived after scheduling
-// would leave the pod unnameable. The planner turns each declaration into one
-// relay; the controller asks the pod's Multus attachment for that exact
-// address; and if the CNI gives the pod another one, the relay drains instead
-// of advertising an address that is not the one clients were told
+// (turnfleet.hzmi.dev/relay-pod-addresses). That makes the relay identity
+// knowable before the pod exists. The pod name is derived from (address, port
+// range), so an address that only arrived after scheduling would leave the pod
+// unnameable. The planner turns each declaration into one relay. The
+// controller asks the pod's Multus attachment for that exact address. If the
+// CNI gives the pod another one, the relay drains. It does not advertise an
+// address that is not the one clients were told
 // (docs/adr/0006-drain-semantics.md, docs/adr/0018-addressing-mode-podip.md).
 
 // podIPAttachment is a parsed addressing.podIP.attachmentRef.
@@ -38,9 +38,10 @@ type podIPAttachment struct {
 
 // podIPAttachmentRef parses the pool's attachment reference: "name" in the
 // pool's namespace, or "namespace/name". The zero value has no attachment and
-// binds the pod's own address on the default network, and a reference that is
-// empty for any other reason (one stored without the schema ever seeing it)
-// is treated the same way by relay.PodIPAttachmentParts, which is the guard.
+// binds the pod's own address on the default network. A reference that is
+// empty for any other reason is treated the same way by
+// relay.PodIPAttachmentParts, which is the guard. One example is a reference
+// stored without the schema ever seeing it.
 func podIPAttachmentRef(pool *turnfleetv1alpha1.TURNPool) (podIPAttachment, bool) {
 	namespace, name, ok := relay.PodIPAttachmentParts(pool.Spec.Addressing.PodIP.AttachmentRef, pool.Namespace)
 	if !ok {
@@ -51,7 +52,7 @@ func podIPAttachmentRef(pool *turnfleetv1alpha1.TURNPool) (podIPAttachment, bool
 
 // attachmentAddress returns the address a pod holds on one attachment, read
 // from Multus' network-status annotation. The annotation is the only place an
-// attachment's address appears: PodIP and PodIPs carry the primary CNI's
+// attachment's address appears. PodIP and PodIPs carry the primary CNI's
 // addresses, which for a Multus pod is the default network.
 func attachmentAddress(pod *corev1.Pod, attachment podIPAttachment) (string, bool) {
 	raw := strings.TrimSpace(pod.Annotations[NetworkStatusAnnotation])
@@ -100,12 +101,13 @@ func defaultNetworkAddress(pod *corev1.Pod) (string, bool) {
 }
 
 // relayAddressOnPod is the address the scheduled pod actually holds for the
-// relay: the attachment's address when the pool names one, otherwise the pod's
-// own address on the default network.
+// relay. That is the attachment's address when the pool names one, otherwise
+// the pod's own address on the default network.
 //
-// The second return value is false while the address is not observable yet: a
-// pod that is not scheduled, or whose CNI has not written the network-status
-// annotation. An unobservable address is not a mismatch, it is a wait.
+// The second return value is false while the address is not observable yet.
+// That happens for a pod that is not scheduled, or whose CNI has not written
+// the network-status annotation. An unobservable address is not a mismatch, it
+// is a wait.
 func relayAddressOnPod(pool *turnfleetv1alpha1.TURNPool, pod *corev1.Pod) (string, bool) {
 	if attachment, ok := podIPAttachmentRef(pool); ok {
 		return attachmentAddress(pod, attachment)
@@ -118,8 +120,8 @@ func relayAddressOnPod(pool *turnfleetv1alpha1.TURNPool, pod *corev1.Pod) (strin
 //
 // A relay's identity is its address and port range, and every allocation a
 // client holds is bound to it. A pod that came up on another address therefore
-// serves an address no client was told about, so it drains (ADR 6) rather than
-// re-advertising the address it happens to hold: silently changing it would
+// serves an address no client was told about, so it drains (ADR 6). It does
+// not re-advertise the address it happens to hold: silently changing it would
 // move the relay and strand the allocations on it.
 func relayAddressChanged(pool *turnfleetv1alpha1.TURNPool, planned *relay.Relay, pod *corev1.Pod) bool {
 	if pool.Spec.Addressing.Mode != turnfleetv1alpha1.AddressingModePodIP {
@@ -133,8 +135,8 @@ func relayAddressChanged(pool *turnfleetv1alpha1.TURNPool, planned *relay.Relay,
 }
 
 // podAddressRequests maps "<node>|<address>" to the declaration the pod is
-// asked for, so a pod is attached to the exact address its relay was planned
-// with rather than to whichever address the IPAM happens to hand out.
+// asked for. A pod is then attached to the exact address its relay was planned
+// with, not to whichever address the IPAM happens to hand out.
 func podAddressRequests(observed *nodeObservation) map[string]string {
 	requests := make(map[string]string)
 	for i := range observed.relays {
@@ -153,12 +155,12 @@ func podAddressRequests(observed *nodeObservation) map[string]string {
 // usablePodAddresses drops the PodIP addresses this pool must not advertise,
 // and reports each one with its reason.
 //
-// Admission checks the same rule, but node annotations change after admission:
-// a node that is annotated with an address that cannot work at all (loopback,
-// link-local, multicast or unspecified) would otherwise turn every relay on
-// it into one that allocates, probes healthy in-cluster and is unreachable
-// from every peer. The reconcile re-checks the declaration and surfaces what it
-// dropped, so the rule is enforced, not just advised
+// Admission checks the same rule, but node annotations change after admission.
+// Take a node annotated with an address that cannot work at all (loopback,
+// link-local, multicast or unspecified). Without this check, every relay on it
+// would allocate and probe healthy in-cluster, yet be unreachable from every
+// peer. The reconcile re-checks the declaration and reports what it dropped,
+// so the rule is enforced, not just advised
 // (docs/adr/0012-cross-pool-address-conflict.md, for the same reasoning).
 func usablePodAddresses(pool *turnfleetv1alpha1.TURNPool, observed *nodeObservation) []string {
 	if pool.Spec.Addressing.Mode != turnfleetv1alpha1.AddressingModePodIP {
@@ -192,7 +194,7 @@ func usablePodAddresses(pool *turnfleetv1alpha1.TURNPool, observed *nodeObservat
 //
 // The "ips" entry is the per-pod IP request Multus forwards to the
 // attachment's IPAM as the CNI "ips" capability. IPAM plugins that honour it
-// (static IPAM, whereabouts) give the pod exactly the declared address; ones
+// (static IPAM, whereabouts) give the pod exactly the declared address. Ones
 // that do not (azure-ipam, SR-IOV with host-local) assign their own, and the
 // read-back then drains the relay until the declaration and the CNI agree.
 func podIPNetworksAnnotation(poolNamespace string, attachment podIPAttachment, request string) (string, error) {

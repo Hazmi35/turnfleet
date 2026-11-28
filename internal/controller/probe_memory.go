@@ -15,12 +15,13 @@ import (
 )
 
 // probeMemory holds what the controller knows about the probes it ran, per pool
-// and relay. It lives in the controller's memory and not in the pool's status:
-// the time of every probe changes every probe interval, and status is the place
-// for what changes when the relay does (issue #76, ADR 22).
+// and relay. It lives in the controller's memory and not in the pool's status.
+// The time of every probe changes every probe interval, and status is the
+// place for what changes when the relay does (issue #76, ADR 22).
 //
-// A restarted controller starts with nothing here, so every relay with a ready
-// pod is probed in its first pass, the same as a relay that was never probed.
+// A restarted controller starts with nothing here. Every relay with a ready
+// pod is therefore probed in its first pass, the same as a relay that was
+// never probed.
 type probeMemory struct {
 	mu    sync.Mutex
 	pools map[types.NamespacedName]map[string]probeRecord
@@ -49,7 +50,7 @@ type probeRecord struct {
 }
 
 // statusReason is the API's reason for a probe's reason. It is empty for a
-// reason the controller's probe never ends at, which is why the switch names
+// reason the controller's probe never ends at. That is why the switch names
 // every probe reason: the exhaustive linter fails a probe reason added without
 // a decision here.
 func statusReason(reason probe.Reason) turnfleetv1alpha1.ProbeReason {
@@ -117,13 +118,14 @@ func (m *probeMemory) forget(pool types.NamespacedName) {
 // nextProbeStatus is a relay's probe status after a probe.
 //
 // The status records the relay's outcome, not the probe. lastTransitionTime
-// moves only when succeeded flips, and reason and message are replaced only
-// when the outcome changes, so a relay that keeps answering the same way
-// produces the same status and writeStatus skips the write. The message is not
-// compared, because it carries the error text, and that text can differ
-// between two probes that failed the same way. previousErrorCode is the TURN
-// error code of the last probe this controller ran, or nil when it has run
-// none since it started.
+// moves only when succeeded flips. Reason and message are replaced only when
+// the outcome changes. A relay that keeps answering the same way therefore
+// produces the same status, and writeStatus skips the write. The message is
+// not compared, because it carries the error text. That text can differ
+// between two probes that failed the same way.
+//
+// previousErrorCode is the TURN error code of the last probe this controller
+// ran, or nil when it has run none since it started.
 func nextProbeStatus(current turnfleetv1alpha1.ProbeStatus, previousErrorCode *int, result *probe.Result, now time.Time) turnfleetv1alpha1.ProbeStatus {
 	reason := statusReason(result.Reason)
 	if current.Succeeded == nil || *current.Succeeded != result.Succeeded || current.LastTransitionTime == nil {

@@ -996,8 +996,8 @@ func TestFinalizerDrainsBeforeDeletion(t *testing.T) {
 
 // TestPeerPolicyDefaultsWithoutTheWebhook covers the install path config/default
 // takes: the controller runs with admission webhooks disabled, so nothing has
-// defaulted the spec, and the deny list is the operator's own responsibility.
-// A relay with no deny list can be pointed at the metadata service.
+// defaulted the spec, and the denylist is the controller's own responsibility.
+// A relay with no denylist can be pointed at the metadata service.
 func TestPeerPolicyDefaultsWithoutTheWebhook(t *testing.T) {
 	f := newFixture(t)
 	f.createSecret()
@@ -1042,12 +1042,12 @@ func TestPeerPolicyDefaultFollowsTheFamilyWithoutTheWebhook(t *testing.T) {
 		t.Errorf("an IPv6 pool that declares no peerPolicy does not deny the IPv4-mapped space:\n%s", rendered)
 	}
 	if strings.Contains(rendered, "169.254.0.0-169.254.255.255") {
-		t.Errorf("an IPv6 pool was given the IPv4 default deny list, which denies nothing its relay can reach:\n%s", rendered)
+		t.Errorf("an IPv6 pool was given the IPv4 default denylist, which denies nothing its relay can reach:\n%s", rendered)
 	}
 }
 
 // TestPeerPolicyFromTheSpecIsNotWidened pins the other side of the same rule:
-// a pool that declares its own deny list gets that list, not the default
+// a pool that declares its own denylist gets that list, not the default
 // silently added to it.
 func TestPeerPolicyFromTheSpecIsNotWidened(t *testing.T) {
 	f := newFixture(t)
@@ -1061,7 +1061,7 @@ func TestPeerPolicyFromTheSpecIsNotWidened(t *testing.T) {
 
 	rendered := f.relayConfig("tpool-own-policy")
 	if !strings.Contains(rendered, "denied-peer-ip=203.0.113.0-203.0.113.255") {
-		t.Errorf("the pool's own deny list is not rendered:\n%s", rendered)
+		t.Errorf("the pool's own denylist is not rendered:\n%s", rendered)
 	}
 	if strings.Contains(rendered, "169.254.0.0-169.254.255.255") {
 		t.Errorf("the operator's default list was added to a pool that declares its own:\n%s", rendered)

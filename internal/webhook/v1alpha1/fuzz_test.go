@@ -15,9 +15,10 @@ import (
 )
 
 // FuzzWebhookValidation checks that validation never panics on an arbitrary
-// spec, and that anything it admits can be planned without two relays ending up
-// with overlapping ports on one address. Validation is the last line of defence
-// in front of the planner, so the property has to hold for every admitted pool.
+// spec. It also checks that anything validation admits can be planned without
+// two relays ending up with overlapping ports on one address. Validation is
+// the last line of defence in front of the planner, so the property has to
+// hold for every admitted pool.
 func FuzzWebhookValidation(f *testing.F) {
 	f.Add([]byte{})
 	f.Add([]byte{0x00, 0xc0, 0x00, 0xc0, 0x2f})

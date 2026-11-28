@@ -28,14 +28,17 @@ import (
 
 // relayHash is the value of the pod's config-hash annotation.
 //
-// It covers everything that decides what the relay process runs and where: the
-// rendered coturn configuration (which already contains the listeners, the port
-// range, the realm, the secret and the peer policy), the object that
-// configuration is read from, the content of the serving certificate the pod
-// mounts (coturn reads it when it starts, so a rotation has to roll the relay,
-// ADR 4), plus the pod fields the configuration does not carry, so changing the
-// image, the resources or the placement rolls the relay just like changing the
-// config does.
+// It covers everything that decides what the relay process runs and where:
+//
+//   - the rendered coturn configuration, which already contains the
+//     listeners, the port range, the realm, the secret and the peer policy;
+//   - the object that configuration is read from;
+//   - the content of the serving certificate the pod mounts. coturn reads it
+//     when it starts, so a rotation has to roll the relay (ADR 4);
+//   - the pod fields the configuration does not carry.
+//
+// Changing the image, the resources or the placement therefore rolls the relay
+// just like changing the config does.
 func relayHash(pool *turnfleetv1alpha1.TURNPool, state *relayState, tlsSecretHash string) (string, error) {
 	projection := struct {
 		Config    string
@@ -44,18 +47,18 @@ func relayHash(pool *turnfleetv1alpha1.TURNPool, state *relayState, tlsSecretHas
 		Placement *turnfleetv1alpha1.PlacementSpec
 		NodeName  string
 		// ConfigSource names the object the pod mounts the configuration from.
-		// It is deliberately not omitempty: a relay that still mounts the
-		// object an earlier operator wrote has to be replaced even when the
-		// bytes it reads are identical, so moving the configuration rolls every
-		// fleet once, under drain (ADR 20).
+		// It is deliberately not omitempty. A relay that still mounts the
+		// object an earlier controller wrote has to be replaced even when the
+		// bytes it reads are identical. Moving the configuration therefore
+		// rolls every fleet once, under drain (ADR 20).
 		ConfigSource string
 		// omitempty matters: a pool without a TLS listener hashes exactly as it
-		// did before this field existed, so upgrading the operator does not roll
-		// a fleet that never had a certificate to rotate.
+		// did before this field existed. Upgrading the controller therefore
+		// does not roll a fleet that never had a certificate to rotate.
 		TLSSecret string `json:"TLSSecret,omitempty"`
 		// Decision is the version of the logic the init container decides
-		// with (relayinit.Version). It is not the helper's image: the image
-		// changes with every controller release, and a release must not roll
+		// with (relayinit.Version). It is not the helper's image. The image
+		// changes with every controller release. A release must not roll
 		// every relay on a two-address node. omitempty matters for the same
 		// reason as above: a relay without an init container hashes exactly as
 		// it did before this field existed.
@@ -114,8 +117,8 @@ func (s *relayState) hashedConfig() string {
 // decides its bind address on its node has two keys, one per candidate.
 //
 // A Secret and not a ConfigMap because the rendered configuration embeds the
-// shared HMAC secret: as a ConfigMap, anything allowed to read ConfigMaps in
-// the namespace could mint credentials for the pool's relays (ADR 20).
+// shared HMAC secret. As a ConfigMap, it would let anything allowed to read
+// ConfigMaps in the namespace mint credentials for the pool's relays (ADR 20).
 func (r *TURNPoolReconciler) reconcileRelayConfig(ctx context.Context, pool *turnfleetv1alpha1.TURNPool, states []*relayState) error {
 	data := make(map[string][]byte, len(states))
 	for _, state := range states {
@@ -146,9 +149,9 @@ func (r *TURNPoolReconciler) reconcileRelayConfig(ctx context.Context, pool *tur
 
 // deleteSupersededConfigMap removes the ConfigMap the releases before ADR 20
 // kept the rendered configuration in. It holds the shared secret in the clear,
-// so an upgrade has to take it away instead of leaving it next to the Secret; a
-// relay pod that still mounts it keeps the file it read at startup and is
-// replaced by the same pass, which changes the configuration hash.
+// so an upgrade has to take it away instead of leaving it next to the Secret.
+// A relay pod that still mounts it keeps the file it read at startup. The same
+// pass replaces that pod, which changes the configuration hash.
 //
 // A ConfigMap of that name the pool does not own is left alone. This can go
 // once no upgrade path starts from a release that wrote it.
@@ -181,11 +184,13 @@ func (r *TURNPoolReconciler) deleteSupersededConfigMap(ctx context.Context, pool
 // ConfigMap write takes the relay out of turnURIs. A later pass deletes the
 // pod, once its allocations are gone. Until the pod is gone the relay holds the
 // drain slot: the next relay is not marked before the previous one's
-// replacement can be created. So a consumer is never handed a URI for a relay
-// whose pod is being deleted, a pod is never deleted before its drain was
-// recorded, and a rollout or a scale-down removes one relay's capacity from
-// service at a time. The point of draining is that a client's allocation keeps
-// working, and removing several relays at once would trade that away for speed.
+// replacement can be created.
+//
+// So a consumer is never handed a URI for a relay whose pod is being deleted.
+// A pod is never deleted before its drain was recorded. A rollout or a
+// scale-down removes one relay's capacity from service at a time. The point of
+// draining is that a client's allocation keeps working, and removing several
+// relays at once would trade that away for speed.
 //
 // The returned bool reports whether a drain is in flight, so the caller can
 // come back quickly instead of waiting a whole probe interval.
@@ -193,9 +198,9 @@ func (r *TURNPoolReconciler) reconcilePods(ctx context.Context, pool *turnfleetv
 	drainInFlight := false
 
 	// Record the drain of the next relay that has to go, if no relay is
-	// already on its way out. A relay whose drain was recorded keeps the slot
-	// until its pod is gone, whether or not it still has to go for the reason
-	// it was marked: what the slot protects is its replacement.
+	// already draining. A relay whose drain was recorded keeps the slot until
+	// its pod is gone. That holds whether or not it still has to go for the
+	// reason it was marked. What the slot protects is its replacement.
 	for _, state := range states {
 		if state.pod == nil {
 			continue
@@ -277,9 +282,9 @@ func sameAddress(a, b string) bool {
 }
 
 // recordDetectedBinds writes the bind address a relay's init container chose
-// onto its pod, in the annotation every other relay's pod gets at creation, and
-// says which case the node was in. It does nothing for a pod that has not
-// reported, nothing twice, and nothing for a report that is not one of the two
+// onto its pod, in the annotation every other relay's pod gets at creation. It
+// also says which case the node was in. It does nothing for a pod that has not
+// reported, and nothing twice. It ignores a report that is not one of the two
 // addresses the relay was given.
 func (r *TURNPoolReconciler) recordDetectedBinds(ctx context.Context, pool *turnfleetv1alpha1.TURNPool, states []*relayState) error {
 	for _, state := range states {
@@ -329,7 +334,7 @@ func drainRequired(state *relayState) bool {
 	}
 	if state.addressChanged {
 		// The pod holds another address than the relay was planned with, so it
-		// serves an address no client was told about: it goes, and the replace
+		// serves an address no client was told about. It goes, and the replace
 		// starts from the declared address again (ADR 6).
 		return true
 	}
@@ -337,9 +342,9 @@ func drainRequired(state *relayState) bool {
 }
 
 // startDrain marks a relay as draining. The relay disappears from turnURIs in
-// this pass: the status and the URI ConfigMap are written from this state. The
-// pod is only deleted once a later pass has read the drain back from it, so the
-// relay stops being handed out before its pod is touched.
+// this pass, because the status and the URI ConfigMap are written from this
+// state. A later pass deletes the pod, once it has read the drain back from
+// it. The relay therefore stops being handed out before its pod is touched.
 func (r *TURNPoolReconciler) startDrain(ctx context.Context, pool *turnfleetv1alpha1.TURNPool, state *relayState) error {
 	patch := client.MergeFrom(state.pod.DeepCopy())
 	if state.pod.Annotations == nil {
@@ -362,9 +367,9 @@ func (r *TURNPoolReconciler) startDrain(ctx context.Context, pool *turnfleetv1al
 	if state.addressChanged {
 		// A relay that came up on another address is not the relay clients were
 		// given, so it drains instead of advertising it. The event names both
-		// addresses: without it an operator only sees a relay that never
-		// settles, and the cause is a declaration (or a CNI) that does not
-		// deliver the declared address.
+		// addresses. Without it an operator only sees a relay that never
+		// settles. The cause is a declaration (or a CNI) that does not deliver
+		// the declared address.
 		r.Recorder.Eventf(pool, nil, corev1.EventTypeWarning, "RelayAddressChanged", "Drain",
 			"relay %s holds address %s but was planned on %s: it is draining rather than advertising an address its clients were not given",
 			state.relay.Name, state.observedAddress, state.relay.Address)
@@ -377,7 +382,7 @@ func (r *TURNPoolReconciler) startDrain(ctx context.Context, pool *turnfleetv1al
 // drainComplete reports whether a draining relay may be deleted: its
 // allocations are gone, it is not running at all, or drainTimeout expired.
 //
-// The timeout is what keeps a dead node from blocking a rollout forever: when
+// The timeout is what keeps a dead node from blocking a rollout forever. When
 // the node is gone its allocations are gone with it, but nothing can report
 // that, so the wait is bounded.
 func (r *TURNPoolReconciler) drainComplete(ctx context.Context, pool *turnfleetv1alpha1.TURNPool, state *relayState) bool {
@@ -432,10 +437,10 @@ func (r *TURNPoolReconciler) createPod(ctx context.Context, pool *turnfleetv1alp
 
 // desiredPod builds the pod one relay runs in.
 //
-// The pod runs with hostNetwork on the node the planner chose, because that is
-// what makes peer traffic to (address, port) reach the process that owns the
-// port: no Service and no load balancer sits between the peer and the relay, so
-// no flow hash or front-end decision picks the process that receives the packet.
+// The pod runs with hostNetwork on the node the planner chose. That makes peer
+// traffic to (address, port) reach the process that owns the port. No Service
+// and no load balancer sits between the peer and the relay. No flow hash or
+// front-end decision picks the process that receives the packet.
 func desiredPod(pool *turnfleetv1alpha1.TURNPool, state *relayState) (*corev1.Pod, error) {
 	pod := &corev1.Pod{Spec: podSpec(pool, state)}
 	pod.Name = state.relay.Name
@@ -445,8 +450,8 @@ func desiredPod(pool *turnfleetv1alpha1.TURNPool, state *relayState) (*corev1.Po
 		ConfigHashAnnotation:    state.hash,
 		RelayIdentityAnnotation: state.relay.Identity,
 	}
-	// A relay that decides its bind address on the node does not know it yet:
-	// the controller records it once the init container has reported it.
+	// A relay that decides its bind address on the node does not know it yet.
+	// The controller records it once the init container has reported it.
 	if !state.relay.DetectsBind() {
 		pod.Annotations[RelayBindAddressAnnotation] = state.relay.BindAddress
 	}
@@ -470,7 +475,7 @@ func podLabels(pool *turnfleetv1alpha1.TURNPool) map[string]string {
 
 func podSpec(pool *turnfleetv1alpha1.TURNPool, state *relayState) corev1.PodSpec {
 	// A PodIP relay owns the address the pod holds, so the pod runs in its own
-	// network namespace: sharing the node's would mean sharing the node's
+	// network namespace. Sharing the node's would mean sharing the node's
 	// address, which is the mode it exists to avoid. Every other mode binds an
 	// address that belongs to the node, so it needs the host's network.
 	hostNetwork := pool.Spec.Addressing.Mode != turnfleetv1alpha1.AddressingModePodIP
@@ -535,9 +540,9 @@ func emptyDirVolume(name string) corev1.Volume {
 
 // configVolume is the volume the relay container reads its configuration from.
 // It is the pool's configuration Secret, projected to one file. For a relay
-// that decides its bind address on its node it is an emptyDir instead, which the
-// init container fills with the chosen candidate: in memory, because the file
-// embeds the shared secret and the node's disk should not.
+// that decides its bind address on its node it is an emptyDir instead. The
+// init container fills it with the chosen candidate, in memory, because the
+// file embeds the shared secret and the node's disk should not.
 func configVolume(pool *turnfleetv1alpha1.TURNPool, state *relayState) corev1.Volume {
 	if state.candidates != nil {
 		return corev1.Volume{
@@ -583,13 +588,13 @@ func candidateKey(relayName, file string) string {
 }
 
 // relayInitContainer picks the relay's configuration on its node. It runs this
-// controller's own binary, so the check and the controller always agree, and it
+// controller's own binary, so the check and the controller always agree. It
 // holds no privilege: listing the node's interfaces needs none.
 //
-// It reads the two candidate configurations, writes the one that fits the node
-// to the in-memory volume coturn reads its configuration from, and reports the
-// bind address it chose as its termination message, which the controller reads
-// from the pod status.
+// It reads the two candidate configurations and writes the one that fits the
+// node to the in-memory volume coturn reads its configuration from. It reports
+// the bind address it chose as its termination message, which the controller
+// reads from the pod status.
 func relayInitContainer(state *relayState) corev1.Container {
 	return corev1.Container{
 		Name:            relayInitContainerName,
@@ -639,9 +644,9 @@ func relayContainer(pool *turnfleetv1alpha1.TURNPool, state *relayState) corev1.
 			AllowPrivilegeEscalation: new(false),
 			ReadOnlyRootFilesystem:   new(true),
 			// The pinned coturn image carries a file capability on
-			// /usr/bin/turnserver (cap_net_bind_service), and the kernel refuses
+			// /usr/bin/turnserver (cap_net_bind_service). The kernel refuses
 			// to exec such a binary when the container cannot be granted that
-			// capability: with everything dropped, the relay dies with "exec
+			// capability. With everything dropped, the relay dies with "exec
 			// /usr/bin/turnserver: operation not permitted". Adding it back is
 			// also the only addition the restricted Pod Security Standard
 			// allows.
@@ -675,17 +680,17 @@ func relayContainer(pool *turnfleetv1alpha1.TURNPool, state *relayState) corev1.
 
 	// A tcp readiness probe only makes sense when the pool serves TCP. A pool
 	// with only a UDP listener is checked by the controller's own TURN Allocate
-	// probe instead, which is the honest check: an open UDP port proves nothing.
+	// probe instead. That is the honest check: an open UDP port proves nothing.
 	if port := tcpReadinessPort(pool.Spec.Listeners, state.relay.ListenerPortOffset); port != 0 {
 		container.ReadinessProbe = &corev1.Probe{
 			ProbeHandler: corev1.ProbeHandler{TCPSocket: &corev1.TCPSocketAction{
 				Port: intstr.FromInt32(port),
-				// The listener binds the relay's own address, which is not the
+				// The listener binds the relay's own address. That is not the
 				// pod IP when the pod is hostNetwork on a dual-stack node or the
 				// relay advertises a NATed address. Probing the pod IP would
 				// report a healthy relay as unready, forever. A relay that
-				// decides its bind address on the node listens on loopback too
-				// and is probed there, because the probe is fixed before the
+				// decides its bind address on the node listens on loopback too.
+				// It is probed there, because the probe is fixed before the
 				// decision.
 				Host: state.relay.ListenerProbeAddress(),
 			}},
@@ -709,12 +714,12 @@ func containerPorts(pool *turnfleetv1alpha1.TURNPool, planned *relay.Relay) []co
 			Protocol:      protocolFor(listener.Protocol),
 		})
 	}
-	// Declaring the ports is not cosmetic for a hostNetwork pod: the scheduler
+	// Declaring the ports is not cosmetic for a hostNetwork pod. The scheduler
 	// treats them as host ports, which is what stops two relays on one node
 	// from being scheduled onto the same port. A PodIP relay pod has a network
-	// namespace of its own, so there the ports are informational: two relays on
-	// one node bind the same listener port in different namespaces without
-	// colliding, which is exactly what lets one node host several PodIP relays.
+	// namespace of its own, so there the ports are informational. Two relays
+	// on one node bind the same listener port in different namespaces without
+	// colliding. That is what lets one node host several PodIP relays.
 	ports = append(ports, corev1.ContainerPort{
 		Name:          "metrics",
 		ContainerPort: planned.MetricsPort(),
@@ -761,20 +766,21 @@ func tlsSecretName(listeners []turnfleetv1alpha1.ListenerSpec) string {
 	return ""
 }
 
-// relayImagePullPolicy is IfNotPresent for every relay image. The validating webhook
-// requires a digest, so the reference is immutable and a node that already has
-// the image never needs to resolve it again; a cluster that preloads the image
-// (kind, or an air-gapped registry mirror) therefore works without a pull.
+// relayImagePullPolicy is IfNotPresent for every relay image. The validating
+// webhook requires a digest, so the reference is immutable and a node that
+// already has the image never needs to resolve it again. A cluster that
+// preloads the image (kind, or an air-gapped registry mirror) therefore works
+// without a pull.
 const relayImagePullPolicy = corev1.PullIfNotPresent
 
-// helperImagePullPolicy is IfNotPresent for the init container's image too, for
-// a different reason: the webhook's digest rule does not cover it. The
+// helperImagePullPolicy is IfNotPresent for the init container's image too,
+// for a different reason: the webhook's digest rule does not cover it. The
 // controller pins the image to the digest its own pod reports when the kubelet
-// reports one, so the reference is immutable and a cached copy is the right
+// reports one. The reference is then immutable, and a cached copy is the right
 // one. When the kubelet reports none that can be pulled, the image is the tag
-// the controller runs, and a node that already holds another image under a
-// reused tag keeps it. The decision is versioned (relayinit.Version) so that a
-// change to it rolls the relays whichever image a node has.
+// the controller runs. A node that already holds another image under a reused
+// tag keeps it. The decision is versioned (relayinit.Version) so that a change
+// to it rolls the relays whichever image a node has.
 const helperImagePullPolicy = corev1.PullIfNotPresent
 
 func resources(spec *corev1.ResourceRequirements) corev1.ResourceRequirements {
@@ -804,9 +810,9 @@ func tolerations(pool *turnfleetv1alpha1.TURNPool) []corev1.Toleration {
 	return pool.Spec.Placement.Tolerations
 }
 
-// affinity pins a relay to the node the planner chose and, in HostNetwork mode,
-// makes anti-affinity required so two relays never end up on one node where one
-// would have to give up its port range.
+// affinity pins a relay to the node the planner chose. In HostNetwork mode it
+// also makes anti-affinity required. Two relays then never end up on one node
+// where one would have to give up its port range.
 func affinity(pool *turnfleetv1alpha1.TURNPool, state *relayState) *corev1.Affinity {
 	affinity := &corev1.Affinity{
 		NodeAffinity: &corev1.NodeAffinity{
@@ -822,12 +828,12 @@ func affinity(pool *turnfleetv1alpha1.TURNPool, state *relayState) *corev1.Affin
 		},
 	}
 
-	// Two relays may share a node only when they own different addresses:
-	// PartitionedIP splits one address between several relays, a DualStack pool
-	// gives each of a node's two addresses its own relay, and PodIP and
+	// Two relays may share a node only when they own different addresses.
+	// PartitionedIP splits one address between several relays. A DualStack pool
+	// gives each of a node's two addresses its own relay. PodIP and
 	// ExternalIPPool give every relay an address of its own. Required
-	// anti-affinity stays exactly where one relay per node is the rule, the
-	// HostNetwork mode on a single family, because there the second relay
+	// anti-affinity therefore applies only where one relay per node is the
+	// rule: the HostNetwork mode on a single family. There the second relay
 	// would have to give up the one address the node offers.
 	switch {
 	case pool.Spec.Addressing.Mode == turnfleetv1alpha1.AddressingModePartitionedIP,

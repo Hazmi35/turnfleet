@@ -21,14 +21,16 @@ import (
 	"github.com/Hazmi35/turnfleet/internal/relay"
 )
 
-// A relay identity is an address and the ports a relay owns on it, and it is
-// unique across the cluster: two relays holding the same ports on one address
+// A relay identity is an address and the ports a relay owns on it. It is
+// unique across the cluster. Two relays holding the same ports on one address
 // fight over the same sockets, and both pools end up serving less than they
-// report. The planner rejects that inside one pool (and the webhook rejects it
-// before admission), but no admission check spans two TURNPools, so the
-// reconciler compares them and reports every overlap it finds as a condition
-// on each pool that holds one. Admission is not the place for it: a webhook
-// sees one object and a cache it cannot trust to be the whole picture
+// report.
+//
+// The planner rejects that inside one pool, and the webhook rejects it before
+// admission. No admission check spans two TURNPools, so the reconciler
+// compares them. It reports every overlap it finds as a condition on each pool
+// that holds one. Admission is not the place for it: a webhook sees one object
+// and a cache it cannot trust to be the whole picture
 // (docs/adr/0012-cross-pool-address-conflict.md).
 //
 // What is compared is what pools hold, never what they ask for:
@@ -39,7 +41,7 @@ import (
 //   - For every other pool, they are the relays its status reports.
 //
 // A pool that requests an address but holds no relay on it therefore takes
-// part in no conflict, and neither does a pool whose relay on that address is
+// part in no conflict. Neither does a pool whose relay on that address is
 // already gone.
 
 // heldRelay is one relay identity a pool holds: the address the relay
@@ -71,9 +73,9 @@ func heldRelays(pool *turnfleetv1alpha1.TURNPool) []heldRelay {
 }
 
 // heldRelaysFromStates lists the relay identities a reconcile pass holds, in
-// the form the conflict check compares. It is the states rather than the plan
-// because a draining relay still owns its ports: it stays in the states, and
-// in the status, until its pod is gone.
+// the form the conflict check compares. It reads the states rather than the
+// plan because a draining relay still owns its ports. It stays in the states,
+// and in the status, until its pod is gone.
 func heldRelaysFromStates(states []*relayState) []heldRelay {
 	held := make([]heldRelay, 0, len(states))
 	for _, state := range states {
@@ -138,9 +140,8 @@ type addressConflict struct {
 
 // addressConflicts reports every relay identity this pool holds that another
 // pool also holds with overlapping ports on the same address. Disjoint ranges
-// on a shared address are legal and report nothing: they are what
-// PartitionedIP mode does inside one pool, and the same reasoning holds across
-// pools.
+// on a shared address are legal and report nothing. PartitionedIP mode does
+// the same inside one pool, and the same reasoning holds across pools.
 func (r *TURNPoolReconciler) addressConflicts(ctx context.Context, pool *turnfleetv1alpha1.TURNPool, states []*relayState) ([]addressConflict, error) {
 	mine := heldRelaysFromStates(states)
 	if len(mine) == 0 {
@@ -174,7 +175,7 @@ func (r *TURNPoolReconciler) addressConflicts(ctx context.Context, pool *turnfle
 		}
 	}
 
-	// A total order, so the condition message is stable across passes: an
+	// A total order, so the condition message is stable across passes. An
 	// equally-ordered list would let the status flap between two spellings of
 	// the same fact and rewrite itself forever.
 	slices.SortFunc(conflicts, compareConflicts)
@@ -219,17 +220,18 @@ func describeConflicts(conflicts []addressConflict) string {
 // every other pool that holds a relay on one of its addresses.
 //
 // This is the half of the check one reconcile cannot do. The pool that has to
-// clear or raise its condition is the one that did not change, so it has to be
-// woken by the change. The map is over addresses rather than over the overlap
-// itself: a change can remove an overlap as well as add one, and the pool that
+// clear or raise its condition is the one that did not change, so the change
+// has to wake it. The map is over addresses rather than over the overlap
+// itself. A change can remove an overlap as well as add one. The pool that
 // keeps its ports still has to look at its own identity again.
 //
 // An index over held addresses would narrow the lookup further, at the cost of
 // registering and maintaining a field index over status content. It is not
-// worth it here: the List below is served from the informer cache, the fan-out
-// is limited to the pools that share an address, and heldIdentitiesChanged
-// keeps it to the events where a held identity actually changed, which is not
-// the probe interval. poolsForNode lists pools the same way.
+// worth it here, for three reasons. The List below is served from the informer
+// cache. The fan-out is limited to the pools that share an address. And
+// heldIdentitiesChanged keeps it to the events where a held identity actually
+// changed, which is not the probe interval. poolsForNode lists pools the same
+// way.
 func (r *TURNPoolReconciler) poolsForHeldAddresses(ctx context.Context, obj client.Object) []ctrl.Request {
 	changed, ok := obj.(*turnfleetv1alpha1.TURNPool)
 	if !ok {
@@ -266,8 +268,8 @@ func (r *TURNPoolReconciler) poolsForHeldAddresses(ctx context.Context, obj clie
 // heldIdentitiesChanged triggers when the set of relay identities a pool's
 // status reports changes: a relay appearing, disappearing or moving to another
 // identity. Everything else a status carries (probe results, allocation
-// counts, conditions) changes nothing for another pool, and waking it for
-// those would put every pool that shares an address on the probe interval.
+// counts, conditions) changes nothing for another pool. Waking it for those
+// would put every pool that shares an address on the probe interval.
 func heldIdentitiesChanged() predicate.Predicate {
 	return predicate.Funcs{
 		CreateFunc: func(event.CreateEvent) bool { return true },

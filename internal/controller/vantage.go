@@ -24,11 +24,11 @@ import (
 // VantageResultMaxAge is how old a published result may be before the pool
 // stops reporting it as the current one.
 //
-// The shipped runner (config/vantage) runs every five minutes, so this is three
-// missed passes: long enough that one slow or failed pass does not flip the
-// condition, short enough that a runner that stopped hours ago cannot leave
-// "reachable" standing. A runner on a different schedule makes this constant
-// part of what has to change with it.
+// The shipped runner (config/vantage) runs every five minutes, so this is
+// three missed passes. That is long enough that one slow or failed pass does
+// not flip the condition. It is short enough that a runner that stopped hours
+// ago cannot leave "reachable" standing. A runner on a different schedule
+// makes this constant part of what has to change with it.
 const VantageResultMaxAge = 15 * time.Minute
 
 // Condition reasons the vantage result produces.
@@ -59,9 +59,9 @@ func (o vantageObservation) observed() bool {
 
 // observeVantage reads the result a runner published for the pool.
 //
-// It reads the ConfigMap rather than the pool's spec or status on purpose: the
-// published result is the only thing an outside vantage point can write, and
-// the controller must not be able to reconstruct it from anything it observes
+// It reads the ConfigMap rather than the pool's spec or status on purpose. The
+// published result is the only thing an outside vantage point can write. The
+// controller must not be able to reconstruct it from anything it observes
 // in-cluster. A missing ConfigMap is not an error: it means no runner has run.
 func (r *TURNPoolReconciler) observeVantage(ctx context.Context, pool *turnfleetv1alpha1.TURNPool) (vantageObservation, error) {
 	name := vantage.ConfigMapName(pool.Name)
@@ -79,9 +79,9 @@ func (r *TURNPoolReconciler) observeVantage(ctx context.Context, pool *turnfleet
 		return vantageObservation{}, nil
 	}
 	if err != nil {
-		// An unreadable payload is data, not a failure to retry: nothing about
-		// reconciling again makes the object readable, and the condition says
-		// exactly what is wrong with it.
+		// An unreadable payload is data, not a failure to retry. Reconciling
+		// again does not make the object readable. The condition says exactly
+		// what is wrong with it.
 		//nolint:nilerr // the parse error is carried in the observation.
 		return vantageObservation{problem: err.Error()}, nil
 	}
@@ -91,7 +91,7 @@ func (r *TURNPoolReconciler) observeVantage(ctx context.Context, pool *turnfleet
 // deleteVantageResult removes a published result.
 //
 // The runner creates the ConfigMap without an owner reference, because the
-// operator does not own the runner, so nothing else would collect it when the
+// controller does not own the runner. Nothing else would collect it when the
 // pool goes.
 func (r *TURNPoolReconciler) deleteVantageResult(ctx context.Context, pool *turnfleetv1alpha1.TURNPool) error {
 	name := vantage.ConfigMapName(pool.Name)
@@ -106,9 +106,9 @@ func (r *TURNPoolReconciler) deleteVantageResult(ctx context.Context, pool *turn
 // Degraded condition should say about it.
 //
 // The condition is computed from the published payload alone. Nothing the
-// controller observes in-cluster takes part in it, which is what keeps a
-// passing in-cluster probe from clearing a failing observation: a pool whose
-// relays answer inside the cluster and nowhere else reports exactly that.
+// controller observes in-cluster takes part in it. That keeps a passing
+// in-cluster probe from clearing a failing observation: a pool whose relays
+// answer inside the cluster and nowhere else reports exactly that.
 func writeVantageCondition(status *turnfleetv1alpha1.TURNPoolStatus, inputs *statusInputs) []string {
 	observation := inputs.vantage
 	conditionStatus, reason, message := vantageCondition(observation, inputs.now)
@@ -137,9 +137,9 @@ func vantageCondition(observation vantageObservation, now time.Time) (conditionS
 
 	payload := observation.payload
 	if now.IsZero() {
-		// A caller that did not set a clock cannot judge freshness, and
-		// treating a result as fresh on no evidence is the one thing this
-		// condition must not do.
+		// A caller that did not set a clock cannot judge freshness. Treating a
+		// result as fresh on no evidence is the one thing this condition must
+		// not do.
 		now = time.Now()
 	}
 	if age := now.Sub(payload.ObservedAt); age > VantageResultMaxAge {

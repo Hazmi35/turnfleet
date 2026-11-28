@@ -9,9 +9,9 @@ import (
 	turnfleetv1alpha1 "github.com/Hazmi35/turnfleet/api/v1alpha1"
 )
 
-// Object names, labels and annotations this operator defines. They are part of
-// the project's interface: an operator selects relay pods with them, and the
-// e2e suite finds relays with them.
+// Object names, labels and annotations this controller defines. They are part
+// of the project's interface. A cluster operator selects relay pods with them,
+// and the e2e suite finds relays with them.
 const (
 	// RelayNodeLabel marks a node that may host relays. Relays bind on the node
 	// address, so this label is the pool's placement contract.
@@ -24,7 +24,7 @@ const (
 	// never overridden.
 	RelayAddressAnnotation = "turnfleet.hzmi.dev/relay-address"
 
-	// RelayBindAnnotation is a NODE annotation that says which node address a
+	// RelayBindAnnotation is a NODE annotation. It says which node address a
 	// relay binds when the node has both an InternalIP and an ExternalIP in a
 	// family and they differ. The value is RelayBindInternalIP or
 	// RelayBindExternalIP. When it is absent, the relay pod decides when it
@@ -34,8 +34,8 @@ const (
 	RelayBindAnnotation = "turnfleet.hzmi.dev/relay-bind"
 
 	// RelayBindInternalIP makes a relay bind the node's InternalIP and advertise
-	// its ExternalIP, for a node whose ExternalIP is a 1:1 NAT address the node
-	// does not hold. It skips the decision on the node.
+	// its ExternalIP. It is for a node whose ExternalIP is a 1:1 NAT address the
+	// node does not hold. It skips the decision on the node.
 	RelayBindInternalIP = "InternalIP"
 
 	// RelayBindExternalIP makes a relay bind and advertise the node's ExternalIP,
@@ -47,10 +47,9 @@ const (
 	// planner, the admission webhook and this controller all read it, so it
 	// lives with the addressing rules.
 
-	// NetworksAnnotation is Multus' network selection annotation: it is how a
-	// PodIP relay pod is attached to the pool's secondary network and, when the
-	// IPAM honours a request, how it is given the address its relay was planned
-	// with.
+	// NetworksAnnotation is Multus' network selection annotation. It attaches a
+	// PodIP relay pod to the pool's secondary network. When the IPAM honours a
+	// request, it also gives the pod the address its relay was planned with.
 	NetworksAnnotation = "k8s.v1.cni.cncf.io/networks"
 
 	// NetworkStatusAnnotation is Multus' network status annotation, where the
@@ -175,8 +174,8 @@ func Selector(pool *turnfleetv1alpha1.TURNPool) string {
 
 // RelayConfigSecretName is the Secret holding every relay's rendered coturn
 // configuration for a pool. It is a Secret and not a ConfigMap because the
-// rendered configuration embeds the shared HMAC secret, and reading a Secret
-// is a different permission than reading a ConfigMap (ADR 20).
+// rendered configuration embeds the shared HMAC secret. Reading a Secret is a
+// different permission than reading a ConfigMap (ADR 20).
 func RelayConfigSecretName(pool *turnfleetv1alpha1.TURNPool) string {
 	return fmt.Sprintf("%s-relay-config", pool.Name)
 }

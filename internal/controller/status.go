@@ -50,27 +50,31 @@ const (
 	// ConditionPodAddressUnusable is true when a relay node declares a PodIP
 	// address the pool cannot advertise at all (unspecified, loopback,
 	// link-local or multicast). The address is dropped from the plan, and the
-	// condition names the node and the reason. It is the reconcile-time half
-	// of a rule admission also checks, because a node annotation can change
-	// after the pool was admitted.
+	// condition names the node and the reason. It is the reconcile-time half of
+	// a rule admission also checks, because a node annotation can change after
+	// the pool was admitted.
 	ConditionPodAddressUnusable = "PodAddressUnusable"
 
-	// ConditionReachableFromVantage is true when the latest result published by
-	// a vantage runner says every listener URI the pool publishes answered a
-	// TURN Allocate where the runner ran, false when one of them did not, and
-	// unknown while no current result has been published.
+	// ConditionReachableFromVantage reports the latest result a vantage runner
+	// published. It is true when every listener URI the pool publishes
+	// answered a TURN Allocate where the runner ran. It is false when one of
+	// them did not, and unknown while no current result has been published.
 	//
-	// It is computed from the published result alone: an in-cluster probe
-	// passing cannot clear a failing observation, and a runner is expected to
-	// run outside the cluster's network, where hairpin NAT and a firewall in
-	// front of a relay node are visible (docs/adr/0007-probe-vantage-point.md,
+	// It is computed from the published result alone, so an in-cluster probe
+	// passing cannot clear a failing observation. A runner is expected to run
+	// outside the cluster's network. Hairpin NAT and a firewall in front of a
+	// relay node are visible there (docs/adr/0007-probe-vantage-point.md,
 	// docs/adr/0015-vantage-result-delivery.md).
 	ConditionReachableFromVantage = "ReachableFromVantage"
 
-	// ConditionDegraded is true when the pool is not what it should be: relays
-	// that could not be placed, a missing pod, an unusable auth Secret, a
-	// relay identity that overlaps another pool's, or a vantage point that
-	// cannot reach the relays.
+	// ConditionDegraded is true when the pool is not what it should be. The
+	// causes are:
+	//
+	//   - relays that could not be placed;
+	//   - a missing pod;
+	//   - an unusable auth Secret;
+	//   - a relay identity that overlaps another pool's;
+	//   - a vantage point that cannot reach the relays.
 	ConditionDegraded = "Degraded"
 )
 
@@ -215,7 +219,7 @@ func writeConditions(status *turnfleetv1alpha1.TURNPoolStatus, pool *turnfleetv1
 	}
 
 	// A conflict with another pool is reported on its own condition and on
-	// Degraded: it is a fact about the pool's identity, and it degrades the
+	// Degraded. It is a fact about the pool's identity. It also degrades the
 	// pool, because a relay that shares its ports with another process serves
 	// less than it reports.
 	conflictMessage := describeConflicts(inputs.conflicts)
@@ -229,7 +233,7 @@ func writeConditions(status *turnfleetv1alpha1.TURNPoolStatus, pool *turnfleetv1
 	unreachable := writeVantageCondition(status, inputs)
 
 	// A PodIP address a node declares but the pool cannot advertise is reported
-	// on its own condition and on Degraded: the relay behind it is dropped from
+	// on its own condition and on Degraded. The relay behind it is dropped from
 	// the plan, so the pool serves less than it asks for until the declaration
 	// or the CNI changes.
 	podAddressMessage := strings.Join(firstN(inputs.podAddressProblems), "; ")
@@ -251,9 +255,9 @@ func writeConditions(status *turnfleetv1alpha1.TURNPoolStatus, pool *turnfleetv1
 			reason := "RelaysUnavailable"
 			if len(counts.degraded) == 0 {
 				// The vantage point is the only thing wrong, so it names the
-				// reason; otherwise the relay-level failure is the one to act on
-				// first and the vantage failure stays in the message and in its own
-				// condition.
+				// reason. Otherwise the relay-level failure is the one to act on
+				// first, and the vantage failure stays in the message and in its
+				// own condition.
 				reason = reasonUnreachableFromVantage
 			}
 			setCondition(status, ConditionDegraded, metav1.ConditionTrue, reason, strings.Join(firstN(degraded), "; "))
@@ -291,9 +295,9 @@ func relayStatusFor(state *relayState, pool *turnfleetv1alpha1.TURNPool) turnfle
 }
 
 // reconcileURIsConfigMap mirrors the ready relays' URIs into the ConfigMap the
-// credential issuer reads. It is the only discovery mechanism: there is no
-// Service in the data path, so this list is what keeps a client from being sent
-// to a relay that is saturated or draining.
+// credential issuer reads. It is the only discovery mechanism, because there is
+// no Service in the data path. This list is what keeps a client from being
+// sent to a relay that is saturated or draining.
 func (r *TURNPoolReconciler) reconcileURIsConfigMap(ctx context.Context, pool *turnfleetv1alpha1.TURNPool, states []*relayState) error {
 	uris := make([]string, 0, len(states))
 	for _, state := range states {
@@ -326,8 +330,8 @@ func (r *TURNPoolReconciler) reconcileURIsConfigMap(ctx context.Context, pool *t
 	return nil
 }
 
-// reconcileDeletion drains every relay before the pool's finalizer is removed,
-// so a deleted pool stops accepting new allocations before its relays stop
+// reconcileDeletion drains every relay before the pool's finalizer is removed.
+// A deleted pool then stops accepting new allocations before its relays stop
 // serving the ones they hold.
 func (r *TURNPoolReconciler) reconcileDeletion(ctx context.Context, pool *turnfleetv1alpha1.TURNPool) (ctrl.Result, error) {
 	if !controllerutil.ContainsFinalizer(pool, FinalizerName) {
@@ -340,9 +344,9 @@ func (r *TURNPoolReconciler) reconcileDeletion(ctx context.Context, pool *turnfl
 		return ctrl.Result{}, fmt.Errorf("listing relay pods during deletion: %w", err)
 	}
 
-	// The published result is still read while the pool drains: relays that
-	// cannot be reached from the vantage point are worth saying so about until
-	// the pool is gone.
+	// The published result is still read while the pool drains. The status
+	// keeps reporting relays the vantage point cannot reach until the pool is
+	// gone.
 	vantageResult, err := r.observeVantage(ctx, pool)
 	if err != nil {
 		return ctrl.Result{}, err
@@ -428,9 +432,9 @@ func (r *TURNPoolReconciler) clearURIsConfigMap(ctx context.Context, pool *turnf
 
 // setCondition writes one condition into a status that is being built from
 // nothing. The transition time of an unchanged condition is carried over by
-// carryTransitionTimes, which runs on the finished status: this function cannot
-// preserve it, because meta.SetStatusCondition stamps time.Now() on a condition
-// it does not find in the slice it is handed.
+// carryTransitionTimes, which runs on the finished status. This function
+// cannot preserve it, because meta.SetStatusCondition stamps time.Now() on a
+// condition it does not find in the slice it is handed.
 func setCondition(status *turnfleetv1alpha1.TURNPoolStatus, conditionType string, conditionStatus metav1.ConditionStatus, reason, message string) {
 	meta.SetStatusCondition(&status.Conditions, metav1.Condition{
 		Type:               conditionType,
@@ -445,13 +449,14 @@ func setCondition(status *turnfleetv1alpha1.TURNPoolStatus, conditionType string
 // status reproduces unchanged from the stored one.
 //
 // It exists because LastTransitionTime is the API's "when did this condition
-// last transition from one status to another", and buildStatus builds its
-// conditions from nothing: meta.SetStatusCondition stamps time.Now() on a
+// last transition from one status to another". buildStatus builds its
+// conditions from nothing, and meta.SetStatusCondition stamps time.Now() on a
 // condition it does not find. Without this, every pass produces a status that
-// differs from the stored one by a few nanoseconds, and two things follow, both
-// wrong: writeStatus' equality guard never fires, so the status is written again
-// on every pass, and the stored LastTransitionTime walks forward on a pool
-// nothing has happened to, because the API server stores whole seconds.
+// differs from the stored one by a few nanoseconds. Two things follow, both
+// wrong. The equality guard in writeStatus never fires, so the status is
+// written again on every pass. And the stored LastTransitionTime walks forward
+// on a pool nothing has happened to, because the API server stores whole
+// seconds.
 func carryTransitionTimes(previous, next *turnfleetv1alpha1.TURNPoolStatus) {
 	if previous == nil {
 		return
@@ -478,8 +483,8 @@ func observedGeneration(status *turnfleetv1alpha1.TURNPoolStatus) int64 {
 	return *status.ObservedGeneration
 }
 
-// firstNShown caps how many of a pool's problems a condition message names, so
-// a message stays readable when many relays, peers or listener URIs are
+// firstNShown caps how many of a pool's problems a condition message names.
+// That keeps a message readable when many relays, peers or listener URIs are
 // involved.
 const firstNShown = 3
 

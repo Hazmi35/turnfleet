@@ -101,7 +101,7 @@ func TestDefaulter(t *testing.T) {
 }
 
 // TestDefaulterDenyListFollowsTheFamily pins the pairing that keeps an IPv6 pool
-// from starting with a deny list that can never match: the ranges come from the
+// from starting with a denylist that can never match: the ranges come from the
 // family the relays use.
 func TestDefaulterDenyListFollowsTheFamily(t *testing.T) {
 	t.Parallel()
@@ -124,13 +124,13 @@ func TestDefaulterDenyListFollowsTheFamily(t *testing.T) {
 		// Whatever the family, the defaults must be ranges the pool can use,
 		// which is what the validating webhook checks next.
 		if errs := validatePeerPolicy(&pool.Spec, field.NewPath("spec").Child("peerPolicy")); len(errs) > 0 {
-			t.Errorf("the default deny list for family %s is rejected by the validator: %v", tc, errs)
+			t.Errorf("the default denylist for family %s is rejected by the validator: %v", tc, errs)
 		}
 	}
 }
 
 // TestDefaulterKeepsExplicitValues makes sure defaulting never overwrites what
-// an operator set: a pool with its own deny list must keep it.
+// an operator set: a pool with its own denylist must keep it.
 func TestDefaulterKeepsExplicitValues(t *testing.T) {
 	t.Parallel()
 
@@ -599,8 +599,8 @@ func TestValidateCreate(t *testing.T) {
 }
 
 // TestValidateUpdateImmutability covers the fields that cannot move without
-// stranding live allocations, and the ones that must stay changeable so a pool
-// can still be scaled and rotated.
+// stranding live allocations. It also covers the ones that must stay
+// changeable so a pool can still be scaled and rotated.
 func TestValidateUpdateImmutability(t *testing.T) {
 	t.Parallel()
 

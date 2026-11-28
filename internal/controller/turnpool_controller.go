@@ -3,12 +3,13 @@
 
 // Package controller reconciles TURNPools into relays.
 //
-// The reconcile loop is level-based and idempotent: it observes the relay
-// nodes, the pool's Secret and its existing relay pods, computes the desired
-// relay set with the planner, renders each relay's coturn configuration, and
-// converges. Relays are identified by (address, port range), so a restart, a
-// leader change or an unrelated reconcile never moves one; a relay is replaced
-// in place (drain, then recreate) when its configuration changes.
+// The reconcile loop is level-based and idempotent. It observes the relay
+// nodes, the pool's Secret and its existing relay pods. It computes the
+// desired relay set with the planner, renders each relay's coturn
+// configuration, and converges. Relays are identified by (address, port
+// range), so a restart, a leader change or an unrelated reconcile never moves
+// one. A relay is replaced in place (drain, then recreate) when its
+// configuration changes.
 package controller
 
 import (
@@ -51,8 +52,8 @@ const (
 	drainPollInterval = time.Second
 
 	// capacityPressurePercent is the share of a relay's ports that must be in
-	// use for CapacityPressure to be raised, so the condition appears before a
-	// probe observes a 508.
+	// use for CapacityPressure to be raised. The condition then appears before
+	// a probe observes a 508.
 	capacityPressurePercent = 90
 
 	// scrapeTimeout bounds reading one relay's metrics endpoint.
@@ -103,8 +104,8 @@ type TURNPoolReconciler struct {
 	helperResolved string
 
 	// probes is the last probe of every relay this controller probed. It is
-	// the probe schedule and the source of the probe metrics, kept out of the
-	// status so that a probe with an unchanged outcome writes nothing.
+	// the probe schedule and the source of the probe metrics. It is kept out
+	// of the status so that a probe with an unchanged outcome writes nothing.
 	probes probeMemory
 }
 
@@ -134,9 +135,9 @@ func (r *TURNPoolReconciler) Reconcile(ctx context.Context, req ctrl.Request) (c
 		return r.reconcileDeletion(ctx, pool)
 	}
 	if !controllerutil.ContainsFinalizer(pool, FinalizerName) {
-		// Add the guard and carry on: the rest of the reconcile does not depend
-		// on the finalizer already being persisted, and returning here would
-		// only delay the first relay by one pass.
+		// Add the guard and carry on. The rest of the reconcile does not
+		// depend on the finalizer already being persisted. Returning here
+		// would only delay the first relay by one pass.
 		if err := r.addFinalizer(ctx, pool); err != nil {
 			return ctrl.Result{}, err
 		}
@@ -155,9 +156,10 @@ func (r *TURNPoolReconciler) Reconcile(ctx context.Context, req ctrl.Request) (c
 	}
 
 	// The published vantage result is read before anything is measured, and it
-	// takes no part in what the relays are: an in-cluster probe cannot speak
-	// for the vantage point, and the vantage point cannot speak for the cluster.
-	// It is read this early so the secret-missing path below reports it too.
+	// takes no part in what the relays are. An in-cluster probe cannot speak
+	// for the vantage point, and the vantage point cannot speak for the
+	// cluster. It is read this early so the secret-missing path below reports
+	// it too.
 	vantageResult, err := r.observeVantage(ctx, pool)
 	if err != nil {
 		return ctrl.Result{}, err
@@ -191,7 +193,7 @@ func (r *TURNPoolReconciler) Reconcile(ctx context.Context, req ctrl.Request) (c
 	}
 
 	// The declared PodIP addresses are re-checked on every pass, not only at
-	// admission: a node annotation can change after a pool was admitted, and
+	// admission. A node annotation can change after a pool was admitted, and
 	// this is where the change is enforced and reported.
 	podAddressProblems := usablePodAddresses(pool, observed)
 
@@ -243,10 +245,10 @@ func (r *TURNPoolReconciler) Reconcile(ctx context.Context, req ctrl.Request) (c
 	return ctrl.Result{RequeueAfter: r.requeueAfter(draining, pool)}, nil
 }
 
-// relayHelperImage is the image of the init container of the relays in the plan
-// that decide their bind address on the node, or "" when none does or the
-// controller does not know it. It asks ResolveRelayHelperImage only when a
-// relay needs the image, and keeps the first answer.
+// relayHelperImage is the image of the init container of the relays in the
+// plan that decide their bind address on the node. It is "" when none does or
+// the controller does not know it. It asks ResolveRelayHelperImage only when
+// a relay needs the image, and keeps the first answer.
 func (r *TURNPoolReconciler) relayHelperImage(ctx context.Context, plan *relay.Plan) (string, error) {
 	if r.RelayHelperImage != "" {
 		return r.RelayHelperImage, nil
@@ -346,18 +348,18 @@ func (r *TURNPoolReconciler) observeNodes(ctx context.Context) (*nodeObservation
 // nodeAddresses returns the addresses a relay on this node could advertise, one
 // per address family, IPv4 first, with the address the relay binds for each.
 //
-// Both are collected per family: a dual-stack node has one of each, and a
+// Both are collected per family. A dual-stack node has one of each. A
 // DualStack pool plans a relay on each of them, because the two addresses are
 // two relay addresses with two port spaces.
 //
 // A family with one address, or with an InternalIP and an ExternalIP that are
-// equal, binds and advertises it. A family with both and different is the
-// case the Node object cannot settle: a cloud's public node holds only its
-// InternalIP and the provider translates the ExternalIP (1:1 NAT), while a
+// equal, binds and advertises it. A family with both, and different, is the
+// case the Node object cannot settle. A cloud's public node holds only its
+// InternalIP, and the provider translates the ExternalIP (1:1 NAT). A
 // bare-metal node, or a node on DigitalOcean, Linode, Vultr or Hetzner Cloud,
 // holds the ExternalIP on an interface. The relay advertises the ExternalIP in
-// both cases. What it binds depends on the node, so unless the node says
-// otherwise the relay pod decides when it starts (LocalBindAddress, ADR 23):
+// both cases. What it binds depends on the node. Unless the node says
+// otherwise, the relay pod decides when it starts (LocalBindAddress, ADR 23):
 // the ExternalIP when the node holds it, the InternalIP otherwise.
 //
 // The turnfleet.hzmi.dev/relay-bind annotation skips that decision. InternalIP
@@ -432,8 +434,8 @@ func nodeAddresses(node *corev1.Node) ([]relay.NodeAddress, error) {
 		}
 	}
 	// Standing in for an address the node does not have would make the relay
-	// bind something the node cannot route, so this is a misconfiguration
-	// rather than a nicety to ignore.
+	// bind something the node cannot route. This is a misconfiguration, not a
+	// nicety to ignore.
 	return nil, fmt.Errorf("node %s has %s=%s but no %s address to advertise on: the override must name a family the node has",
 		node.Name, RelayAddressAnnotation, override, family)
 }
@@ -442,7 +444,7 @@ func nodeAddresses(node *corev1.Node) ([]relay.NodeAddress, error) {
 // declaration is a comma-separated list, each entry a bare address or an
 // address with the prefix length a pod's attachment should request.
 //
-// A malformed declaration is an error rather than something to skip: it names
+// A malformed declaration is an error rather than something to skip. It names
 // an address a relay would bind, and silently dropping it would shrink the
 // pool without saying so.
 func nodePodAddresses(node *corev1.Node) ([]string, error) {
@@ -504,14 +506,15 @@ func (r *TURNPoolReconciler) sharedSecret(ctx context.Context, pool *turnfleetv1
 // tlsSecretContentHash is the content hash of the serving certificate the relay
 // pods mount, or "" when the pool has no TLS listener.
 //
-// It is part of the relay configuration hash, so replacing the certificate rolls
-// the relays the way any other change does (ADR 4). coturn reads its certificate
-// when it starts, so without this a rotation would leave every running relay
-// serving the old one until something else happened to restart it.
+// It is part of the relay configuration hash. Replacing the certificate
+// therefore rolls the relays the way any other change does (ADR 4). coturn
+// reads its certificate when it starts. Without this, a rotation would leave
+// every running relay serving the old one until something else happened to
+// restart it.
 //
-// The Secret hashed is the one the pod mounts: tlsSecretName picks the listener
-// whose Secret becomes the volume, and hashing another would roll the fleet for
-// a change coturn never reads.
+// The Secret hashed is the one the pod mounts. tlsSecretName picks the
+// listener whose Secret becomes the volume. Hashing another would roll the
+// fleet for a change coturn never reads.
 func (r *TURNPoolReconciler) tlsSecretContentHash(ctx context.Context, pool *turnfleetv1alpha1.TURNPool) (string, error) {
 	name := tlsSecretName(pool.Spec.Listeners)
 	if name == "" {
@@ -530,8 +533,8 @@ func (r *TURNPoolReconciler) tlsSecretContentHash(ctx context.Context, pool *tur
 }
 
 // secretContent renders a Secret's data as one deterministic string. coturn
-// reads the files the keys name, and a map's iteration order is not stable, so
-// the keys are sorted: the hash has to change when the content changes and not
+// reads the files the keys name. A map's iteration order is not stable, so the
+// keys are sorted. The hash has to change when the content changes and not
 // when the order does.
 func secretContent(secret *corev1.Secret) string {
 	keys := make([]string, 0, len(secret.Data))
@@ -570,12 +573,12 @@ func (r *TURNPoolReconciler) SetupWithManager(mgr ctrl.Manager) error {
 		Owns(&corev1.Pod{}).
 		Owns(&corev1.ConfigMap{}).
 		// The rendered relay configuration is a Secret (ADR 20), so it is
-		// watched the same way: a relay pod whose configuration object was
+		// watched the same way. A relay pod whose configuration object was
 		// deleted gets it back on the next pass rather than at the next
 		// resync.
 		Owns(&corev1.Secret{}).
-		// The vantage result is written by a runner the operator does not own
-		// and does not schedule, so it carries no owner reference and is
+		// The vantage result is written by a runner the controller does not
+		// own and does not schedule. It carries no owner reference and is
 		// matched by its labels instead. A runner's write lands in the pool's
 		// status on the next pass.
 		Watches(&corev1.ConfigMap{}, handler.EnqueueRequestsFromMapFunc(r.poolsForVantageResult)).
@@ -583,9 +586,9 @@ func (r *TURNPoolReconciler) SetupWithManager(mgr ctrl.Manager) error {
 		// plan, so nodes are watched as well.
 		Watches(&corev1.Node{}, handler.EnqueueRequestsFromMapFunc(r.poolsForNode),
 			builder.WithPredicates(nodeChanged())).
-		// Relay identities must be unique across pools, and the pool that has
-		// to react to another pool's identity is not the one that changed it,
-		// so a change in what a pool holds wakes the pools sharing its
+		// Relay identities must be unique across pools. The pool that has to
+		// react to another pool's identity is not the one that changed it. A
+		// change in what a pool holds therefore wakes the pools sharing its
 		// addresses.
 		Watches(&turnfleetv1alpha1.TURNPool{}, handler.EnqueueRequestsFromMapFunc(r.poolsForHeldAddresses),
 			builder.WithPredicates(heldIdentitiesChanged())).
@@ -665,9 +668,9 @@ func nodeAddressKey(node *corev1.Node) string {
 	return strings.Join(parts, ",")
 }
 
-// lastProbeFromStatus finds a relay's probe outcome and allocation count in the
-// status the previous pass wrote, so a pass that does not probe the relay keeps
-// reporting its outcome.
+// lastProbeFromStatus finds a relay's probe outcome and allocation count in
+// the status the previous pass wrote. A pass that does not probe the relay
+// then keeps reporting its outcome.
 func lastProbeFromStatus(prev []turnfleetv1alpha1.RelayStatus, name string) (probeStatus turnfleetv1alpha1.ProbeStatus, allocations int32) {
 	for i := range prev {
 		if prev[i].Name != name {
@@ -738,10 +741,10 @@ type statusInputs struct {
 	// holds too, with overlapping ports.
 	conflicts []addressConflict
 
-	// podAddressProblems are the PodIP addresses the pool's relay nodes declare
-	// that cannot work at all (unspecified, loopback, link-local or multicast),
-	// each with the node and the reason. They are dropped from the plan and
-	// reported, so an edit behind admission's back is still enforced and
-	// visible.
+	// podAddressProblems lists the PodIP addresses the pool's relay nodes
+	// declare that cannot work at all (unspecified, loopback, link-local or
+	// multicast). Each entry names the node and the reason. They are dropped
+	// from the plan and reported. An edit behind admission's back is therefore
+	// still enforced and visible.
 	podAddressProblems []string
 }

@@ -24,8 +24,9 @@ import (
 	"github.com/Hazmi35/turnfleet/internal/relay"
 )
 
-// These specs go through the API server, so they prove the webhook is actually
-// registered and wired, not just that the validation function returns an error.
+// These specs go through the API server. They prove the webhook is actually
+// registered and wired, not just that the validation function returns an
+// error.
 var _ = Describe("TURNPool admission through the API server", func() {
 	const namespace = "default"
 
@@ -58,7 +59,7 @@ var _ = Describe("TURNPool admission through the API server", func() {
 			Expect(k8sClient.Get(ctx, key(name), pool)).To(Succeed())
 
 			Expect(pool.Spec.PeerPolicy).NotTo(BeNil(),
-				"the deny list must be materialised so operators can see what a relay may reach")
+				"the denylist must be materialised so operators can see what a relay may reach")
 			Expect(pool.Spec.PeerPolicy.DeniedCIDRs).To(Equal(relay.DefaultDeniedCIDRs()))
 			Expect(pool.Spec.DrainTimeout).NotTo(BeNil())
 			Expect(pool.Spec.Probe).NotTo(BeNil())
@@ -164,8 +165,8 @@ var _ = Describe("TURNPool admission through the API server", func() {
 		}
 
 		// createDeclaringNode creates a relay node that declares the addresses a
-		// PodIP pool plans on, and removes it again before the next spec so one
-		// spec's bad declaration cannot reject another's pool.
+		// PodIP pool plans on. It removes the node again before the next spec,
+		// so one spec's bad declaration cannot reject another's pool.
 		createDeclaringNode := func(name, declared string) {
 			node := &corev1.Node{ObjectMeta: metav1.ObjectMeta{
 				Name:        name,
@@ -207,11 +208,11 @@ var _ = Describe("TURNPool admission through the API server", func() {
 
 		It("rejects podIP without an attachmentRef", func() {
 			// The block is a spelling of "use an attachment" only when it
-			// names one: its one field must be set whenever the block is, and
-			// the reference must be non-empty, so `podIP: {}` is refused by the
-			// schema, and through admission as well, where the defaulting patch
-			// leaves the refusal to the schema rather than filling the field
-			// in.
+			// names one. Its one field must be set whenever the block is, and
+			// the reference must be non-empty. So the schema refuses
+			// `podIP: {}`. Admission refuses it too, because the defaulting
+			// patch leaves the refusal to the schema rather than filling the
+			// field in.
 			pool := newPodIPPool("admission-podip-empty-block", "")
 			object, err := runtime.DefaultUnstructuredConverter.ToUnstructured(pool)
 			Expect(err).NotTo(HaveOccurred())
@@ -246,8 +247,8 @@ var _ = Describe("TURNPool admission through the API server", func() {
 		It("admits a pool whose nodes declare private addresses", func() {
 			// Admission refuses only what cannot work at all. A private,
 			// carrier-grade NAT or IPv6 unique local address is the operator's
-			// judgement (a hub-and-spoke cluster whose pod CIDR is peered
-			// while the node subnet is not routes it), and the external
+			// judgement. A hub-and-spoke cluster whose pod CIDR is peered,
+			// while the node subnet is not, can still route it. The external
 			// vantage point (ADR 7) is what proves reachability.
 			createDeclaringNode("podip-node-private", "10.0.0.5/24,100.64.0.5/10,fd00::5/64")
 			pool := newPodIPPool("admission-podip-private", "")

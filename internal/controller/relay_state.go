@@ -43,21 +43,21 @@ type relayState struct {
 	pod *corev1.Pod
 
 	// draining reports whether the relay is going away. It is what the status
-	// publishes, and startDrain sets it too, so a drain recorded in this pass
-	// is visible in the status this pass writes.
+	// publishes. startDrain sets it too, so a drain recorded in this pass is
+	// visible in the status this pass writes.
 	draining bool
 
 	// drainRecorded reports whether the pod already carried the drain
-	// annotation when this pass read it, which means an earlier pass recorded
+	// annotation when this pass read it. That means an earlier pass recorded
 	// the drain and wrote the relay out of turnURIs. Only such a relay's pod
 	// may be deleted: the pass that records a drain is not the pass that
 	// deletes the pod.
 	drainRecorded bool
 
 	// addressRequest is the declaration a PodIP relay pod asks its attachment
-	// for, prefix included, so the pod is given the address the relay was
-	// planned with rather than whichever address the IPAM picks. It is empty
-	// for every other mode and for a PodIP pool without an attachment.
+	// for, prefix included. The pod is then given the address the relay was
+	// planned with, not whichever address the IPAM picks. It is empty for every
+	// other mode and for a PodIP pool without an attachment.
 	addressRequest string
 
 	// addressChanged reports whether the scheduled pod holds another address
@@ -76,9 +76,9 @@ type relayState struct {
 	allocations int32
 	portsInUse  int32
 
-	// lastProbe is the relay's probe outcome as the status reports it: what
-	// this controller last recorded for the relay, or the stored status when it
-	// has recorded nothing since it started.
+	// lastProbe is the relay's probe outcome as the status reports it. It is
+	// what this controller last recorded for the relay, or the stored status
+	// when it has recorded nothing since it started.
 	lastProbe turnfleetv1alpha1.ProbeStatus
 
 	// probeErrorCode is the TURN error code the probe observed in this pass, or
@@ -104,7 +104,7 @@ func (s *relayState) ready() bool {
 }
 
 // turnURIs are the listener URIs clients may allocate on right now. A relay
-// that is not ready, or is draining, has none: the credential issuer reads the
+// that is not ready, or is draining, has none. The credential issuer reads the
 // same list, so a client never wastes a gathering cycle on a relay that cannot
 // take it.
 func (s *relayState) turnURIs(pool *turnfleetv1alpha1.TURNPool) []string {
@@ -123,8 +123,8 @@ func (s *relayState) capacityPressure() bool {
 	return int64(s.portsInUse)*100 >= int64(total)*capacityPressurePercent
 }
 
-// probeObservedCapacity reports whether this pass's probe was refused with 508,
-// which is unambiguous proof that the relay is full: coturn only answers 508
+// probeObservedCapacity reports whether this pass's probe was refused with 508.
+// That is unambiguous proof that the relay is full: coturn only answers 508
 // when no port in the range is left.
 func (s *relayState) probeObservedCapacity() bool {
 	return s.probeErrorCode == turnErrorInsufficientCapacity
@@ -176,7 +176,7 @@ func (r *TURNPoolReconciler) renderRelays(
 		if planned.DetectsBind() {
 			if helperImage == "" {
 				return nil, fmt.Errorf("relay %s on node %s needs its pod to tell whether the node holds %s, "+
-					"and the controller does not know its own image to run that check with: "+
+					"but the controller does not know its own image to run that check with: "+
 					"run the controller in a pod, set --relay-helper-image, or set %s=%s or %s=%s on the node",
 					planned.Name, planned.NodeName, planned.LocalBindAddress,
 					RelayBindAnnotation, RelayBindInternalIP, RelayBindAnnotation, RelayBindExternalIP)
@@ -235,17 +235,18 @@ func (r *TURNPoolReconciler) renderRelays(
 	return states, nil
 }
 
-// policyDeniedCIDRs is the pool's own peer deny list, or the operator's default
-// when the pool does not carry one.
+// policyDeniedCIDRs is the pool's own peer denylist, or the controller's
+// default when the pool does not carry one.
 //
 // The defaulting webhook applies the same default, but it is not the only
-// install path: config/default runs the controller without admission webhooks,
-// and a spec that reaches the controller from there has been defaulted by
-// nobody. A relay whose only denied peers are the ones this controller knows
-// about is an SSRF pivot into the cluster, so the operator applies the default
-// itself rather than trusting that someone else did. It applies the same one,
-// chosen from the pool's family, because a relay only reaches peers in its own
-// family and the list of the other one would deny nothing (ADR 13).
+// install path. config/default runs the controller without admission webhooks,
+// so nobody has defaulted a spec that reaches the controller from there. A
+// relay whose only denied peers are the ones this controller knows about is an
+// opening for server-side request forgery (SSRF) into the cluster. The
+// controller therefore applies the default itself rather than trusting that
+// someone else did. It applies the same one, chosen from the pool's family. A
+// relay only reaches peers in its own family, and the list of the other one
+// would deny nothing (ADR 13).
 func policyDeniedCIDRs(pool *turnfleetv1alpha1.TURNPool) []string {
 	if pool.Spec.PeerPolicy != nil && len(pool.Spec.PeerPolicy.DeniedCIDRs) > 0 {
 		return pool.Spec.PeerPolicy.DeniedCIDRs
@@ -281,7 +282,7 @@ func orphanState(pod *corev1.Pod) (*relayState, error) {
 		pod: pod,
 	}
 	// The drain clock starts when the relay is first marked draining, not when
-	// the pod was created: reading a missing annotation as "draining since the
+	// the pod was created. Reading a missing annotation as "draining since the
 	// beginning of time" would delete a relay that still holds allocations.
 	state.drainStarted = parseTime(pod.Annotations[DrainStartedAtAnnotation])
 	state.draining = !state.drainStarted.IsZero()
@@ -289,9 +290,9 @@ func orphanState(pod *corev1.Pod) (*relayState, error) {
 	return state, nil
 }
 
-// probeDue reports whether a relay should be probed in this pass: a relay with
-// a ready pod that this controller has not probed yet, or last probed at least
-// a probe interval ago.
+// probeDue reports whether a relay should be probed in this pass. That is a
+// relay with a ready pod that this controller has not probed yet, or last
+// probed at least a probe interval ago.
 func (r *TURNPoolReconciler) probeDue(pool *turnfleetv1alpha1.TURNPool, state *relayState) bool {
 	if state.pod == nil || !podReady(state.pod) {
 		return false
@@ -345,10 +346,10 @@ func (r *TURNPoolReconciler) measureRelays(ctx context.Context, pool *turnfleetv
 	r.probes.retain(poolKey, current)
 
 	// Drop the series of relays that no longer exist, then republish every
-	// gauge: a stale series is a lie about capacity, and about whether the
-	// relay answered its last probe. The probe outcome is published in this
-	// loop and not while probing, because a write before ForgetPool would be
-	// deleted in the same pass and no scraper would ever see it.
+	// gauge. A stale series reports capacity that is gone, and a probe outcome
+	// for a relay that no longer answers. The probe outcome is published in
+	// this loop and not while probing. A write before ForgetPool would be
+	// deleted in the same pass, and no scraper would ever see it.
 	metrics.ForgetPool(pool.Namespace, pool.Name)
 	for _, state := range states {
 		metrics.SetRelay(pool.Namespace, pool.Name, state.relay.Name,
@@ -360,7 +361,7 @@ func (r *TURNPoolReconciler) measureRelays(ctx context.Context, pool *turnfleetv
 // publishProbe republishes a relay's last probe after ForgetPool.
 //
 // It publishes the last probe the relay had, including one from an earlier
-// pass, rather than only the probes performed in this pass: the gauges
+// pass, rather than only the probes performed in this pass. The gauges
 // describe the last probe of a relay, which outlives the pass that ran it.
 func (r *TURNPoolReconciler) publishProbe(pool *turnfleetv1alpha1.TURNPool, state *relayState) {
 	if state.pod == nil {
@@ -368,8 +369,8 @@ func (r *TURNPoolReconciler) publishProbe(pool *turnfleetv1alpha1.TURNPool, stat
 	}
 	record, ok := r.probes.get(client.ObjectKeyFromObject(pool), state.relay.Name)
 	if !ok {
-		// No probe has run since this controller started: there is no outcome
-		// to publish, and a default of 0 would report a failure that never
+		// No probe has run since this controller started, so there is no
+		// outcome to publish. A default of 0 would report a failure that never
 		// happened.
 		return
 	}
@@ -413,7 +414,7 @@ func (r *TURNPoolReconciler) probeOnce(ctx context.Context, pool *turnfleetv1alp
 
 // scrapeAllocations reads a relay's current allocation count from coturn.
 //
-// A scrape failure keeps the last known count: the relay's probe decides
+// A scrape failure keeps the last known count. The relay's probe decides
 // readiness, and inventing capacity pressure out of a timeout would be worse
 // than reporting a stale number.
 func (r *TURNPoolReconciler) scrapeAllocations(ctx context.Context, state *relayState) int32 {

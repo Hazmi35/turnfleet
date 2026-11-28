@@ -115,7 +115,7 @@ var _ = BeforeSuite(func() {
 	// The timeout is explicit because Gomega's default is one second (gomega
 	// v1.44.0, internal/duration_bundle.go), a library default and not a
 	// measured convergence time. This dial is the only thing in the suite that
-	// waits for the manager, and a one-second expiry under load reads as a TLS
+	// waits for the manager. A one-second expiry under load reads as a TLS
 	// failure rather than as "the manager never came up".
 	dialer := &net.Dialer{Timeout: time.Second}
 	addrPort := net.JoinHostPort(webhookInstallOptions.LocalServingHost, strconv.Itoa(webhookInstallOptions.LocalServingPort))

@@ -4,9 +4,9 @@
 // Package v1alpha1 contains the admission webhooks for the TURNPool resource.
 //
 // Defaulting fills in everything the controller and the renderer need to be
-// deterministic; validation rejects the states that would silently destroy
-// relay capacity, above all overlapping relay port ranges on one address and
-// changes that would invalidate live allocations.
+// deterministic. Validation rejects the states that would silently destroy
+// relay capacity. The worst are overlapping relay port ranges on one address
+// and changes that would invalidate live allocations.
 package v1alpha1
 
 import (
@@ -68,17 +68,16 @@ func (d *TURNPoolDefaulter) Default(_ context.Context, obj *turnfleetv1alpha1.TU
 	if obj.Spec.PeerPolicy == nil {
 		obj.Spec.PeerPolicy = &turnfleetv1alpha1.PeerPolicySpec{}
 	}
-	// The CRD default covers the field, but a defaulting webhook also runs for
+	// The CRD default covers the field. A defaulting webhook also runs for
 	// objects created from an older schema or through a path that skipped
 	// defaulting, so keep the two in step.
 	if obj.Spec.Addressing.Family == "" {
 		obj.Spec.Addressing.Family = turnfleetv1alpha1.AddressingFamilyIPv4
 	}
-	// The deny list is materialised into the spec rather than kept in the
-	// controller so that what a relay will actually be allowed to reach is
-	// visible in the object, and so an operator can edit it. Which ranges are
-	// dangerous depends on the family the relays use: an IPv6 relay has IPv6
-	// peers.
+	// The denylist is materialised into the spec, not kept in the controller.
+	// That makes what a relay may reach visible in the object, and a cluster
+	// operator can edit it. Which ranges are dangerous depends on the family
+	// the relays use: an IPv6 relay has IPv6 peers.
 	if len(obj.Spec.PeerPolicy.DeniedCIDRs) == 0 {
 		obj.Spec.PeerPolicy.DeniedCIDRs = relay.DefaultDeniedCIDRsFor(obj.Spec.Addressing.Family)
 	}
@@ -96,7 +95,7 @@ func (d *TURNPoolDefaulter) Default(_ context.Context, obj *turnfleetv1alpha1.TU
 		obj.Spec.Probe.Timeout = &metav1.Duration{Duration: relay.DefaultProbeTimeout}
 	}
 
-	// The CRD default covers the field, but a defaulting webhook also runs for
+	// The CRD default covers the field. A defaulting webhook also runs for
 	// objects created from an older schema or through a path that skipped
 	// defaulting, so keep the two in step.
 	if obj.Spec.Addressing.PartitionedIP != nil && obj.Spec.Addressing.PartitionedIP.RelaysPerNode == 0 {
@@ -121,9 +120,9 @@ type TURNPoolValidator struct {
 	// NetworkAttachmentDefinition a PodIP pool names exists, and whether the
 	// addresses its relay nodes declare are individually routable.
 	//
-	// It is the manager's uncached reader on purpose: the attachment's kind
-	// only exists on clusters that run Multus, and a cache-backed read would
-	// need an informer for a kind the cluster may not serve.
+	// It is the manager's uncached reader on purpose. The attachment's kind
+	// only exists on clusters that run Multus. A cache-backed read would need
+	// an informer for a kind the cluster may not serve.
 	Client client.Reader
 }
 
@@ -175,8 +174,9 @@ func validateSpec(spec *turnfleetv1alpha1.TURNPoolSpec, path *field.Path) field.
 }
 
 // validatePortRange enforces the ordering and size rules the CRD schema cannot
-// express, and the one rule that decides whether a partitioned pool can exist at
-// all: every relay on a shared address must get at least one port.
+// express. It also enforces the one rule that decides whether a partitioned
+// pool can exist at all: every relay on a shared address must get at least one
+// port.
 func validatePortRange(r *turnfleetv1alpha1.PortRange, addressing turnfleetv1alpha1.AddressingSpec, path *field.Path) field.ErrorList {
 	var errs field.ErrorList
 
@@ -252,10 +252,10 @@ func validateListeners(spec *turnfleetv1alpha1.TURNPoolSpec, path *field.Path) f
 		// Every port this listener will be served on has to stay clear of the
 		// relay port range: a listener and an allocation cannot share a port.
 		// In PartitionedIP mode the pool's relays serve a span of ports
-		// starting at the declared one, because each relay on a shared address
-		// needs a listening port of its own. It is the only mode where several
-		// relays share an address: in PodIP and ExternalIPPool every relay owns
-		// its address, so the span is one and the offset rule does not apply
+		// starting at the declared one. Each relay on a shared address needs a
+		// listening port of its own. It is the only mode where several relays
+		// share an address: in PodIP and ExternalIPPool every relay owns its
+		// address, so the span is one and the offset rule does not apply
 		// (docs/adr/0009-partitioned-listener-ports.md).
 		ports := spec.Addressing.PartitionedIP
 		span := int32(1)
@@ -284,8 +284,8 @@ func validateListeners(spec *turnfleetv1alpha1.TURNPoolSpec, path *field.Path) f
 }
 
 // validateAddressing enforces that the mode-specific configuration is present
-// for the selected mode, absent for the others, and consistent with the replica
-// count where that is knowable from the spec alone.
+// for the selected mode and absent for the others. It also checks consistency
+// with the replica count where the spec alone makes that knowable.
 func validateAddressing(spec *turnfleetv1alpha1.TURNPoolSpec, path *field.Path) field.ErrorList {
 	var errs field.ErrorList
 
@@ -330,7 +330,7 @@ func validateAddressing(spec *turnfleetv1alpha1.TURNPoolSpec, path *field.Path) 
 					clash = entry.Child("bindAddress")
 				}
 				duplicate := field.Duplicate(clash, relay.EffectiveBindAddress(addr))
-				duplicate.Detail = fmt.Sprintf("the relay on %s binds it on node %s: two relays cannot bind one local address, and two public addresses cannot translate to one private address (1:1 NAT)",
+				duplicate.Detail = fmt.Sprintf("the relay on %s binds it on node %s: two relays cannot bind one local address; two public addresses cannot translate to one private address (1:1 NAT)",
 					first, addr.NodeName)
 				errs = append(errs, duplicate)
 			} else {
@@ -366,11 +366,11 @@ func validateAddressing(spec *turnfleetv1alpha1.TURNPoolSpec, path *field.Path) 
 		}
 
 	case turnfleetv1alpha1.AddressingModePodIP:
-		// Nothing is required: the addresses are declared on the relay nodes
-		// (relay.PodAddressesAnnotation), which a TURNPool does not own, and
-		// podIP is optional: its zero value means no attachment, with the
-		// relay binding the pod's own address on the default network, while a
-		// non-empty attachmentRef names the attachment it binds. A pool whose
+		// Nothing is required. The addresses are declared on the relay nodes
+		// (relay.PodAddressesAnnotation), which a TURNPool does not own.
+		// podIP is optional. Its zero value means no attachment, and the relay
+		// then binds the pod's own address on the default network. A non-empty
+		// attachmentRef names the attachment the relay binds. A pool whose
 		// nodes declare no address is admitted and reports the replicas it
 		// could not place, exactly as ExternalIPPool does for addresses it
 		// cannot use. The attachment's existence and the declared addresses
@@ -391,9 +391,9 @@ func validateAddressing(spec *turnfleetv1alpha1.TURNPoolSpec, path *field.Path) 
 }
 
 // networkAttachmentDefinitionKind is the Kind Multus registers for a
-// NetworkAttachmentDefinition. The operator depends on no Multus API package:
-// the attachment is read as an unstructured object, and existence is all it
-// needs from it.
+// NetworkAttachmentDefinition. The controller depends on no Multus API
+// package: it reads the attachment as an unstructured object, and existence
+// is all it needs.
 var networkAttachmentDefinitionKind = schema.GroupVersionKind{
 	Group:   "k8s.cni.cncf.io",
 	Version: "v1",
@@ -414,7 +414,7 @@ func podIPAttachmentRef(spec *turnfleetv1alpha1.TURNPoolSpec) string {
 // addresses its relay nodes declare must be individually routable.
 //
 // It is advisory by construction. Nodes are not this object, and a node
-// annotation can change the moment after admission, so the reconciler
+// annotation can change the moment after admission. So the reconciler
 // re-checks exactly the same rules and reports what it dropped as the
 // PodAddressUnusable condition (internal/controller). Without that second half
 // an edit behind admission's back would be silently unenforced.
@@ -574,7 +574,7 @@ func peerRangeErrs(cidr string, poolFamily turnfleetv1alpha1.AddressingFamily, p
 	}
 	// A relay only reaches peers in the families it serves, so a range of
 	// another family would never match anything. Rejecting it keeps a peer
-	// policy that looks like a deny list from being one that denies nothing.
+	// policy that looks like a denylist from being one that denies nothing.
 	if !relay.PlansFamily(poolFamily, family) {
 		return field.ErrorList{field.Invalid(path, cidr,
 			fmt.Sprintf("is an %s range, but the pool's family is %s: its relays have no %s peers to deny",
@@ -630,14 +630,14 @@ func canonicalAddress(address string) string {
 // entry. family is the family of the entry's address, empty when that address
 // is not an IP address.
 //
-// The bind address is where coturn listens and relays, and the renderer maps
-// the advertised address to it (-X public/private), which coturn accepts only
+// The bind address is where coturn listens and relays. The renderer maps the
+// advertised address to it (-X public/private), which coturn accepts only
 // inside one family. It is a local address, so a private address is expected
 // and allowed. The webhook refuses what no node can hold or no peer path can
 // use, the same set IndividuallyRoutable refuses for a PodIP address. An entry
-// whose bindAddress equals its address is rejected rather than normalised. The
-// two spellings of "the node holds the address" would be separate specs that
-// render one relay, and the API has one way to say it: leave bindAddress out.
+// whose bindAddress equals its address is rejected rather than normalised.
+// The two spellings of "the node holds the address" would be separate specs
+// that render one relay. The API has one way to say it: leave bindAddress out.
 func validateBindAddress(addr turnfleetv1alpha1.ExternalAddress, family turnfleetv1alpha1.AddressingFamily, path *field.Path) field.ErrorList {
 	if addr.BindAddress == "" {
 		return nil
