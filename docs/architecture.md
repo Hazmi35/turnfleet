@@ -39,7 +39,7 @@ flowchart LR
   agent -->|probe: TURN Allocate| relay
 ```
 
-Relays run with `hostNetwork: true` on nodes labelled
+In every mode but `PodIP`, relays run with `hostNetwork: true` on nodes labelled
 `turnfleet.hzmi.dev/relay-node=true` and bind their listener ports and relay
 port range directly on a node address. There is no Service, Ingress or cloud
 load balancer in the relay data path (ADR 3, ADR 4). Relays that share an
@@ -188,10 +188,11 @@ including `169.254.169.254`, benchmarking, multicast and the reserved ranges. It
 does not enumerate cluster networks. The controller adds to that list whatever
 `peerPolicy.deniedCIDRs` names. It also always denies two more sets of
 addresses: the pod CIDRs it observes on the relay nodes, and every CIDR passed
-on `--cluster-cidrs`. A cluster whose pod or service network is not RFC 1918 is
-still denied. `allowedCIDRs` emits `--allowed-peer-ip` entries. The denylist
-stops a relay from becoming a server-side request forgery (SSRF) pivot into the
-cluster. `TestPeerPolicyRefusesClusterAddresses` covers this.
+on `--cluster-cidrs`. A pod network that is not RFC 1918 is still denied. A
+service network is denied only when it is passed on `--cluster-cidrs`.
+`allowedCIDRs` emits `--allowed-peer-ip` entries. The denylist stops a relay
+from becoming a server-side request forgery (SSRF) pivot into the cluster.
+`TestPeerPolicyRefusesClusterAddresses` covers this.
 
 A pool that declares no `peerPolicy`, or an empty `deniedCIDRs` list, gets that
 default. The defaulting webhook applies it. The controller also applies it,

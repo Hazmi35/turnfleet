@@ -130,10 +130,10 @@ its statement and gains a pointer to the issue.
   decision. On a cluster where the nodes have no public address at all, this
   mode is unusable. AKS with Cilium is the named example: inbound traffic
   arrives only through a load balancer and outbound goes through a NAT gateway.
-  The relay would advertise the node's `InternalIP`, an RFC 1918 address no peer
-  can reach, while the allocation and the in-cluster probe both look healthy.
-  `PodIP` addressing is what closes that gap
-  (`docs/adr/0018-addressing-mode-podip.md`).
+  The relay would advertise an address no peer can reach: the node's
+  `InternalIP` (an RFC 1918 address), unless `relay-address` names another.
+  Meanwhile the allocation and the in-cluster probe both look healthy. `PodIP`
+  addressing is what closes that gap (`docs/adr/0018-addressing-mode-podip.md`).
 * **A relay on a node with two different addresses carries an init container.**
   It runs the controller's own image, so the node has to be able to pull it. The
   controller has to know the image: it reads it from its own pod, or from

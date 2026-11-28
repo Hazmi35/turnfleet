@@ -41,7 +41,7 @@ read-only, and coturn is started with `-c /etc/turnfleet/turnserver.conf`.
   `--prometheus-path`, `--log-file`, `--simple-log`, `--fingerprint`,
   `--no-udp`/`--no-tcp`/`--no-tls` (only the transports the pool declares), and
   `--cert`/`--pkey` for TLS listeners.
-* Three behaviours of the pinned image were verified against it rather than
+* Four behaviours of the pinned image were verified against it rather than
   assumed, and they shape the rendering:
   * **`--denied-peer-ip` does not accept CIDR.** coturn aborts with "invalid
     denied-peer-ip value 203.0.113.0/24. Use IP or IP-IP range (CIDR is not

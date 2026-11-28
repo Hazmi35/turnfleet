@@ -54,7 +54,7 @@ Separate the policy from the wiring.
   reference machine. A gate that is cancelled mid-build leaves a half-built
   `bin/`. That is worse than the "run `make ci`" the agent already gets from
   `AGENTS.md`, so no stop hook is wired for omp.
-* Decision-time aliases are symlinks, because a harness only discovers its own
+* The harness aliases are symlinks, because a harness only discovers its own
   directory: `.claude/skills/<name>/SKILL.md` and
   `.claude/agents/<name>.md`/`.omp/agents/<name>.md` point into `.agents/`.
   Aliasing the `SKILL.md` file rather than the skill directory keeps every

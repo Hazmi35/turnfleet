@@ -19,7 +19,8 @@ What a pool gives you:
 * **Per-relay `turn:` URIs.** Ready, non-draining relays are mirrored into the
   `<pool>-turn-uris` ConfigMap for your credential issuer to hand out.
 * **Visible exhaustion.** Ports in use against ports owned, per relay, and a
-  `CapacityPressure` condition when a relay is genuinely full.
+  `CapacityPressure` condition when a relay is near or at its port limit, or a
+  probe sees a 508.
 * **Drain-aware rollouts.** A relay leaves `turnURIs` before its pod goes away,
   and its pod waits for its allocations to reach zero, or for `drainTimeout`.
 
@@ -228,7 +229,8 @@ Two things follow:
   `turnfleet_relay_ports_in_use` / `turnfleet_relay_ports_total`. It counts the
   TURN `508 Insufficient Capacity` answers the probe observed in
   `turnfleet_allocation_failures_total{code="508"}`, and it raises
-  `CapacityPressure` when a relay is genuinely full.
+  `CapacityPressure` when a relay is near or at its port limit, or a probe sees
+  a 508.
 
 The full model, including why an in-cluster probe can pass while external
 clients cannot connect, is in [`docs/capacity-model.md`](docs/capacity-model.md).
