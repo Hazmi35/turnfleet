@@ -14,7 +14,7 @@ output as evidence for each one. "Looks fine" is not evidence.
    commit signed off. `make dco` and `git log --oneline main`.
 2. **`make ci`** green on the exact commit being tagged: verify, helm-verify,
    lint, test, vuln, licenses, dco.
-3. **`make test-e2e`** green: all three addressing modes, saturation, peer
+3. **`make test-e2e`** green: all four addressing modes, saturation, peer
    policy, drain with an active allocation, and `turnfleet-probe` against a real
    relay. **`make test-e2e-chart`** green too: the chart has to install the CRDs
    and the controller, then probe a relay from that install. `make

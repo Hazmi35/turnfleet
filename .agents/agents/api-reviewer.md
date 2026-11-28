@@ -49,9 +49,10 @@ say so.
    (relay address, port range, realm)? If so, the webhook must reject the
    update. The change must also say which field is immutable and why.
 5. **Generated files.** `zz_generated.deepcopy.go`, `config/crd/bases/*.yaml`,
-   `config/rbac/role.yaml` and `docs/api.md` must be regenerated from the types
-   in the same change. Hand edits to them are a blocking finding. Call out any
-   CRD diff that tightens validation without a matching webhook change.
+   `charts/turnfleet/crds/*.yaml`, `config/rbac/role.yaml` and `docs/api.md`
+   must be regenerated from the types in the same change. Hand edits to them
+   are a blocking finding. Call out any CRD diff that tightens validation
+   without a matching webhook change.
 6. **Defaulting.** Defaults that change relay identity or range must be
    defaulted in the webhook and mirrored in the CRD default markers. Then
    server and client agree.

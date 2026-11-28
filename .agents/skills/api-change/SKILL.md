@@ -26,8 +26,8 @@ Work in this order. Each step catches a different class of mistake.
    `internal/webhook/v1alpha1/turnpool_webhook.go` is part of the change, with
    the reason in the validation message.
 3. **Regenerate** (`make generate manifests api-docs`). Never hand-edit
-   `zz_generated.deepcopy.go`, `config/crd/bases/*`, `config/rbac/role.yaml` or
-   `docs/api.md`.
+   `zz_generated.deepcopy.go`, `config/crd/bases/*`, `charts/turnfleet/crds/*`,
+   `config/rbac/role.yaml` or `docs/api.md`.
 4. **Update the webhooks**: defaulting for anything with a sensible default,
    and validating for the rules the CRD schema cannot express. Those rules are
    mode-specific config, listener port uniqueness, ports outside the relay

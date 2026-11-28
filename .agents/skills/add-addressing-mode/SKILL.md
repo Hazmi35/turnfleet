@@ -27,9 +27,10 @@ does not change capacity accounting is not a new mode.
    `internal/relay/testdata/coturn-4.18.0-r0-help.txt`. Before adding a flag,
    re-capture that file from the pinned image (`docker run --rm <pinned coturn>
    turnserver --help`) and update `docs/adr/0008-coturn-config-rendering.md`.
-4. **Golden tests**, one file per mode under `internal/relay/testdata/`, plus a
-   planner test for stability, rebalancing and disjointness. The `FuzzRenderer`
-   target must still pass.
+4. **Golden tests** under `internal/relay/testdata/`: at least one file per
+   mode, plus one per variant the mode renders differently (NAT, TLS, IPv6).
+   Add a planner test for stability, rebalancing and disjointness. The
+   `FuzzRenderer` target must still pass.
 5. **Webhook validation** for mode-specific config in
    `internal/webhook/v1alpha1/turnpool_webhook.go`: required fields present,
    forbidden fields absent, ranges partitioned without overlap.

@@ -20,8 +20,9 @@ Read `status.relays[]`: `ready`, `draining`, `relayAddress`, `portRange`,
 `portsInUse`/`portsTotal`, and `lastProbe.{succeeded,message}`. A relay that is
 `ready: false` with a probe message is a data plane problem. A relay that is
 missing from `status.relays` is a planner problem. `kubectl --context
-kind-turnfleet describe turnpool <pool>` shows the conditions:
-`Ready`, `ProbeSucceeded`, `CapacityPressure`, `AddressConflict`, `Degraded`.
+kind-turnfleet describe turnpool <pool>` shows the conditions: `Ready`,
+`ProbeSucceeded`, `CapacityPressure`, `AddressConflict`, `PodAddressUnusable`,
+`ReachableFromVantage` and `Degraded`.
 
 ## 2. Rendered config
 
@@ -30,11 +31,11 @@ kubectl --context kind-turnfleet -n <ns> get secret <pool>-relay-config \
   -o jsonpath='{.data.<relay>}' | base64 -d
 ```
 
-The Secret carries one key per relay, named after its pod. Check the listening
-address, `--relay-ip`/`--external-ip`, `--min-port`/`--max-port`, realm, and
-that `--static-auth-secret` matches the Secret the issuer uses. If the config
-looks right but the relay is not running, the pod is probably not on a labelled
-relay node.
+The Secret carries one key per relay, named after its pod. Check the
+`listening-ip`, `relay-ip`/`external-ip` and `min-port`/`max-port` lines, the
+realm, and that `static-auth-secret` matches the Secret the issuer uses. If the
+config looks right but the relay is not running, the pod is probably not on a
+labelled relay node.
 
 ## 3. Relay process
 
