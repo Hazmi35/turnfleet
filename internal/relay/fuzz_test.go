@@ -13,8 +13,8 @@ import (
 // FuzzRenderer checks the two properties the renderer and the planner must never
 // break, whatever a pool spec says: they do not panic, and they never produce
 // two relays that own overlapping ports on one address. An overlap would mean
-// the second process binds a port the first one is already relaying on, and the
-// pool's real capacity would be lower than the sum of its relays.
+// the second process binds a port the first one is already relaying on. The
+// pool's real capacity would then be lower than the sum of its relays.
 func FuzzRenderer(f *testing.F) {
 	f.Add(seedSpec(0x01))
 	f.Add(seedSpec(0x02))

@@ -227,7 +227,7 @@ func goldenInputs(t *testing.T) map[string]RenderInput {
 			AuthSecret:    testSecret,
 		},
 		// One golden per addressing mode for an IPv6 relay, plus the NAT case:
-		// the same flags with IPv6 values, and the IPv6 peer deny list.
+		// the same flags with IPv6 values, and the IPv6 peer denylist.
 		"hostnetwork-v6": {
 			Relay: Relay{
 				Name:        "demo-relay-1a2b3",
@@ -252,9 +252,9 @@ func goldenInputs(t *testing.T) map[string]RenderInput {
 				Address:     "2001:db8::11",
 				BindAddress: "2001:db8::11",
 				PortRange:   PortRange{Start: 49164, End: 49175},
-				// The second relay on this address: the listener port and the
-				// metrics port are both offset, because one address can only be
-				// listened on once and coturn's metrics endpoint binds every
+				// The second relay on this address. The listener port and the
+				// metrics port are both offset: one address can only be
+				// listened on once, and coturn's metrics endpoint binds every
 				// address on the node.
 				ListenerPortOffset: 1,
 				MetricsPortOffset:  1,
@@ -498,9 +498,9 @@ func TestRenderPodIPBindsTheAddressThePodHolds(t *testing.T) {
 	if strings.Contains(config, "external-ip=") {
 		t.Errorf("a PodIP relay advertises the address it holds, so it must not render external-ip:\n%s", config)
 	}
-	// The deny list is the SSRF guard and stays in force for this mode too.
+	// The denylist is the SSRF guard and stays in force for this mode too.
 	if !strings.Contains(config, "denied-peer-ip=") {
-		t.Errorf("the peer deny list is missing from a PodIP relay:\n%s", config)
+		t.Errorf("the peer denylist is missing from a PodIP relay:\n%s", config)
 	}
 }
 
@@ -553,10 +553,10 @@ func TestRenderNoTLSListenersDisablesTLS(t *testing.T) {
 }
 
 // TestRenderKeepsTCPRelaysAvailable documents the capacity decision behind not
-// disabling TCP relay endpoints: coturn allocates both UDP and TCP relay ports
+// disabling TCP relay endpoints. coturn allocates both UDP and TCP relay ports
 // from the configured min-port/max-port range (turnports_create builds the UDP
-// and TCP maps from the same bounds), so the range bounds capacity either way,
-// and a tls listener would be useless without TCP relays.
+// and TCP maps from the same bounds), so the range bounds capacity either way.
+// A tls listener would also be useless without TCP relays.
 func TestRenderKeepsTCPRelaysAvailable(t *testing.T) {
 	t.Parallel()
 

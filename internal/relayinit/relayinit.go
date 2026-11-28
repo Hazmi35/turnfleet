@@ -2,16 +2,15 @@
 // Copyright (C) 2026 Turnfleet Authors
 
 // Package relayinit is what the init container of a relay pod runs. It picks
-// the relay's coturn configuration on the node, because only the node can say
-// whether the address a relay advertises is assigned to one of its interfaces
-// (ADR 23).
+// the relay's coturn configuration on the node. Only the node can say whether
+// the address a relay advertises is assigned to one of its interfaces (ADR 23).
 //
-// The controller renders two configurations for such a relay: one that binds
-// the node's ExternalIP, for a node that holds it, and one that binds the
-// InternalIP and maps the ExternalIP to it, for a node behind 1:1 NAT. The init
-// container copies the right one to where coturn reads it and reports the bind
-// address it chose in its termination message, which the controller reads back.
-// The package decides and copies. It knows nothing about coturn.
+// The controller renders two configurations for such a relay. One binds the
+// node's ExternalIP, for a node that holds it. The other binds the InternalIP
+// and maps the ExternalIP to it, for a node behind 1:1 NAT. The init container
+// copies the right one to where coturn reads it. It reports the bind address it
+// chose in its termination message, which the controller reads back. The
+// package decides and copies. It knows nothing about coturn.
 package relayinit
 
 import (
@@ -34,8 +33,8 @@ const Command = "relay-init"
 // it installs. The controller hashes it into the config hash of every relay that
 // has an init container, so a change to the decision rolls those relays. Bump
 // it when Decide, or what Run does with its result, changes what a node binds.
-// A new release of the controller that leaves the decision alone leaves it too,
-// so that it does not restart every relay on a two-address node.
+// A new release of the controller that leaves the decision alone leaves Version
+// alone too. Relays on a two-address node are then not restarted.
 const Version = "1"
 
 // outputMode is the mode of the chosen configuration. It embeds the shared
@@ -55,9 +54,9 @@ const (
 )
 
 // Decide picks the variant for a node. The local address wins when the node
-// holds it. Otherwise the mapped address has to be held: a node that holds
-// neither is not the node the relay was planned for, and a relay on it could
-// not bind anything.
+// holds it. Otherwise the node has to hold the mapped address. A node that
+// holds neither is not the node the relay was planned for, and a relay on it
+// could not bind anything.
 func Decide(local, mapped netip.Addr, held []netip.Addr) (Variant, error) {
 	switch {
 	case contains(held, local):

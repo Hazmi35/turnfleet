@@ -2,8 +2,8 @@
 // Copyright (C) 2026 Turnfleet Authors
 
 // Package relay turns a TURNPool spec into a set of relays. The planner assigns
-// each relay a public relay identity (an address plus a disjoint port range) and
-// the renderer turns one relay into a coturn configuration.
+// each relay a public relay identity: an address plus a disjoint port range.
+// The renderer turns one relay into a coturn configuration.
 //
 // Everything in this package is a pure function of its inputs: no client, no
 // clock and no I/O. Kubernetes-facing behaviour lives in the controller.
@@ -54,17 +54,19 @@ const (
 	DefaultTLSListeningPort   int32 = 5349
 )
 
-// DefaultDeniedCIDRs is the peer deny list a pool gets when it does not define
+// DefaultDeniedCIDRs is the peer denylist a pool gets when it does not define
 // one.
 //
-// A relay that can reach any peer is an SSRF pivot from the cluster onto
-// whatever it can route to, so the default denies every private, loopback and
-// link-local destination (including the cloud metadata address
-// 169.254.169.254), plus the ranges reserved for multicast and future use. In
-// the common case (RFC 1918 pod and service CIDRs) this also covers the
-// cluster's own pod and service networks; the controller appends the pod CIDRs
-// it observes on the relay nodes, and an operator can add a non-RFC 1918
-// service CIDR explicitly.
+// A relay that can reach any peer is a server-side request forgery (SSRF)
+// pivot from the cluster onto whatever it can route to. The default therefore
+// denies every private, loopback and link-local destination (including the
+// cloud metadata address 169.254.169.254), plus the ranges reserved for
+// multicast and future use.
+//
+// In the common case (RFC 1918 pod and service CIDRs) this also covers the
+// cluster's own pod and service networks. The controller appends the pod CIDRs
+// it observes on the relay nodes, and the cluster operator can add a
+// non-RFC 1918 service CIDR explicitly.
 func DefaultDeniedCIDRs() []string {
 	return []string{
 		"0.0.0.0/8",      // "this network"
@@ -82,16 +84,19 @@ func DefaultDeniedCIDRs() []string {
 	}
 }
 
-// DefaultDeniedCIDRsV6 is the IPv6 half of the default peer deny list.
+// DefaultDeniedCIDRsV6 is the IPv6 half of the default peer denylist.
 //
-// It mirrors the IPv4 list where IPv6 has an equivalent: loopback, link-local
-// (fe80::/10), unique local addresses (fc00::/7, the IPv6 RFC 1918) and
-// multicast. ::ffff:0:0/96 matters twice over: it is the whole IPv4-mapped
-// space as an IPv6 prefix, so it denies the metadata address in its mapped form
-// ::ffff:169.254.169.254 as well as the IPv4 list denies it directly.
+// It mirrors the IPv4 list where IPv6 has an equivalent. Those ranges are
+// loopback, link-local (fe80::/10), unique local (fc00::/7, the IPv6 RFC 1918)
+// and multicast.
+//
+// ::ffff:0:0/96 is the whole IPv4-mapped space as an IPv6 prefix. It denies the
+// metadata address in its mapped form ::ffff:169.254.169.254. The IPv4 list
+// denies the unmapped form directly.
 //
 // coturn matches a peer address against these ranges whichever family the
-// allocation is in, so an IPv6 relay receives the IPv6 ranges and the IPv4 ones.
+// allocation is in. An IPv6 relay therefore receives the IPv6 ranges and the
+// IPv4 ones.
 func DefaultDeniedCIDRsV6() []string {
 	return []string{
 		"::/128",        // unspecified ("this host")
@@ -103,12 +108,12 @@ func DefaultDeniedCIDRsV6() []string {
 	}
 }
 
-// DefaultDeniedCIDRsFor returns the default deny list for a pool's address
-// family: the IPv6 list for an IPv6 pool, the IPv4 list for an IPv4 one, and
-// both for a DualStack pool, which has peers of both families.
+// DefaultDeniedCIDRsFor returns the default denylist for a pool's address
+// family. An IPv6 pool gets the IPv6 list and an IPv4 pool gets the IPv4 list.
+// A DualStack pool gets both, because it has peers of both families.
 //
 // A relay only ever reaches peers in its own address family (a v6 relay socket
-// sends to v6 addresses), so the ranges of the other family would only make the
+// sends to v6 addresses). The ranges of the other family would only make the
 // list longer without denying anything.
 func DefaultDeniedCIDRsFor(family turnfleetv1alpha1.AddressingFamily) []string {
 	switch family {
@@ -124,7 +129,7 @@ func DefaultDeniedCIDRsFor(family turnfleetv1alpha1.AddressingFamily) []string {
 // PeerRange converts a CIDR into the value coturn accepts for
 // --denied-peer-ip and --allowed-peer-ip.
 //
-// coturn 4.18.0-r0 rejects CIDR notation outright, with "Aborting: invalid
+// coturn 4.18.0-r0 rejects CIDR notation, with "Aborting: invalid
 // denied-peer-ip value 203.0.113.0/24. Use IP or IP-IP range (CIDR is not
 // supported)". A prefix is therefore expanded to the inclusive range it
 // covers, and a single-address prefix collapses to one address.
@@ -145,12 +150,12 @@ func PeerRange(cidr string) (string, error) {
 	return first.String() + "-" + last.String(), nil
 }
 
-// PeerCIDRFamily reports the address family a peer CIDR names, so a pool can
-// be told that a range it declares can never match its relays' peers.
+// PeerCIDRFamily reports the address family a peer CIDR names. A pool uses it
+// to learn that a range it declares can never match its relays' peers.
 //
-// The family is the one the notation belongs to, and a prefix is not unmapped
-// the way a bare address is: ::ffff:0:0/96 is an IPv6 prefix that covers the
-// whole IPv4-mapped space, while ::ffff:203.0.113.9 is an IPv4 address.
+// The family is the one the notation belongs to. A prefix is not unmapped the
+// way a bare address is. ::ffff:0:0/96 is an IPv6 prefix that covers the whole
+// IPv4-mapped space. ::ffff:203.0.113.9 is an IPv4 address.
 func PeerCIDRFamily(cidr string) (turnfleetv1alpha1.AddressingFamily, error) {
 	prefix, err := netip.ParsePrefix(strings.TrimSpace(cidr))
 	if err != nil {
@@ -199,9 +204,9 @@ func lastAddr(prefix netip.Prefix) (netip.Addr, error) {
 	return netip.Addr{}, fmt.Errorf("unsupported address family in %s", prefix)
 }
 
-// PeerRanges converts a list of CIDRs into coturn peer range values, dropping
-// duplicates and returning them in a stable order so the rendered configuration
-// does not churn.
+// PeerRanges converts a list of CIDRs into coturn peer range values. It drops
+// duplicates and returns the values in a stable order, so the rendered
+// configuration does not churn.
 func PeerRanges(cidrs []string) ([]string, error) {
 	seen := make(map[string]struct{}, len(cidrs))
 	out := make([]string, 0, len(cidrs))
@@ -220,8 +225,8 @@ func PeerRanges(cidrs []string) ([]string, error) {
 	return out, nil
 }
 
-// MergeCIDRs returns the union of the given CIDR lists, deduplicated, with the
-// base list first so that the pool's own policy reads in front of everything the
+// MergeCIDRs returns the union of the given CIDR lists, deduplicated. The base
+// list comes first, so the pool's own policy reads in front of everything the
 // controller adds.
 func MergeCIDRs(base []string, extra ...[]string) []string {
 	seen := make(map[string]struct{}, len(base))

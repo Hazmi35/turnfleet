@@ -52,11 +52,11 @@ func (r PortRange) Same(other PortRange) bool {
 	return r.Start == other.Start && r.End == other.End
 }
 
-// Relay is one planned relay: the unit the operator creates a pod for. A relay's
-// identity is its relay address and port range, which together are the public
-// relay identity clients are handed.
+// Relay is one planned relay: the unit the controller creates a pod for. A
+// relay's identity is its relay address and port range, which together are the
+// public relay identity clients are handed.
 type Relay struct {
-	// Name is the relay's pod name: "<pool>-relay-<5-char hash of the
+	// Name is the relay's pod name: "<pool>-relay-<five-character hash of the
 	// identity>". It is derived from the identity so a controller restart, or
 	// failover to another leader, recreates the same pod for the same identity.
 	Name string
@@ -71,7 +71,7 @@ type Relay struct {
 	Address string
 
 	// BindAddress is the local address the relay binds. It differs from Address
-	// only when the advertised address is not local (a NAT/override case), in
+	// only when the advertised address is not local (NAT or an override), in
 	// which case the renderer emits coturn's public/private mapping. For a
 	// relay with LocalBindAddress it is the address bound when the node does
 	// not hold LocalBindAddress.
@@ -79,8 +79,8 @@ type Relay struct {
 
 	// LocalBindAddress is the address the relay binds instead of BindAddress
 	// when the node holds it on an interface. It is set only for a relay whose
-	// bind address is decided on the node when its pod starts (ADR 23), and it
-	// is empty for every other relay.
+	// bind address is decided on the node when its pod starts (ADR 23). It is
+	// empty for every other relay.
 	LocalBindAddress string
 
 	// PortRange is the slice of the pool's port space this relay owns.
@@ -90,20 +90,20 @@ type Relay struct {
 	//
 	// It is zero whenever a relay owns its address on its own (HostNetwork and
 	// ExternalIPPool). In PartitionedIP mode several relays share one node
-	// address, and a listening port can only be bound once per address, so each
-	// relay gets its own listener port from the pool's base: without this, every
-	// partitioned relay but the first would fail to bind and the mode would
-	// serve a fraction of the capacity it claims.
+	// address, and a listening port can only be bound once per address. Each
+	// relay therefore gets its own listener port from the pool's base. Without
+	// this, every partitioned relay but the first would fail to bind, and the
+	// mode would serve a fraction of the capacity it claims.
 	ListenerPortOffset int32
 
 	// MetricsPortOffset is added to the metrics port.
 	//
-	// coturn's prometheus exporter does not bind the relay's own address: it
+	// coturn's prometheus exporter does not bind the relay's own address. It
 	// binds every address on the node ("prometheus exporter server will listen
 	// on [::]:9641", verified against the pinned image). Relays that share a
 	// node therefore need distinct metrics ports even when they own different
-	// addresses, which is exactly what a DualStack pool does: one relay per
-	// address family on the node.
+	// addresses. A DualStack pool does exactly that: one relay per address
+	// family on the node.
 	MetricsPortOffset int32
 }
 
@@ -123,9 +123,9 @@ const (
 // ListenerProbeAddress is the address a TCP readiness probe connects to.
 //
 // It is the bind address, except for a relay that decides its bind address
-// when its pod starts: the pod's probe is fixed when the pod is created, before
-// the choice, so such a relay also listens on the loopback address of its
-// family and the probe connects there. The probe runs on the node, in the
+// when its pod starts. The pod's probe is fixed when the pod is created, before
+// the choice. Such a relay therefore also listens on the loopback address of
+// its family and the probe connects there. The probe runs on the node, in the
 // pod's host network namespace, so loopback reaches the listener whichever
 // address the relay bound.
 func (r *Relay) ListenerProbeAddress() string {
@@ -153,7 +153,7 @@ type Node struct {
 	SecondaryAddresses []string
 
 	// PodAddresses are the addresses the operator declares for this node for
-	// PodIP relays, as written in the node's
+	// PodIP relays. Each is written as in the node's
 	// turnfleet.hzmi.dev/relay-pod-addresses annotation: a bare address, or an
 	// address with the prefix length the pod's attachment should request. One
 	// relay per address. They are only used by the PodIP mode.
@@ -223,7 +223,7 @@ type Plan struct {
 // RelayName builds the pod name for a relay identity.
 //
 // The name is derived from the identity, not from an index, so the same relay
-// always has the same pod: a controller restart or a failover to another leader
+// always has the same pod. A controller restart or a failover to another leader
 // cannot shuffle relay identities, and a client's allocation keeps pointing at
 // the process that holds it.
 func RelayName(poolName, identity string) string {
@@ -260,8 +260,9 @@ func AddressFamilyOf(address string) turnfleetv1alpha1.AddressingFamily {
 }
 
 // IsPlainIP reports whether a string is an IP address in the one spelling the
-// renderer can pass on unchanged: no surrounding space, no zone, and not an
-// IPv4 address written in IPv6 form. It is what the API server's isIP accepts.
+// renderer can pass on unchanged. That means no surrounding space, no zone, and
+// no IPv4 address written in IPv6 form. The API server's isIP accepts the same
+// spelling.
 func IsPlainIP(address string) bool {
 	addr, err := netip.ParseAddr(address)
 	return err == nil && !addr.Is4In6() && addr.Zone() == ""
@@ -272,7 +273,7 @@ func IsPlainIP(address string) bool {
 //
 // An unset family is the default, IPv4. So is a value the CRD enum rejects:
 // like the API default, the planner reads it as IPv4 rather than dropping every
-// relay, and the webhook is what tells an author their value is not supported.
+// relay. The webhook is what tells an author their value is not supported.
 func AddressFamilies(family turnfleetv1alpha1.AddressingFamily) []turnfleetv1alpha1.AddressingFamily {
 	switch family {
 	case turnfleetv1alpha1.AddressingFamilyIPv6:
@@ -294,9 +295,9 @@ func PlansFamily(selected, family turnfleetv1alpha1.AddressingFamily) bool {
 
 // ListenerURIs builds the TURN URIs clients can use to allocate on a relay.
 //
-// They are per relay and per listener: the credential issuer hands out the URI
-// of a relay that has capacity, so a client never wastes a gathering cycle on a
-// relay that is full or draining.
+// They are per relay and per listener. The credential issuer hands out the URI
+// of a relay that has capacity. A client therefore never wastes a gathering
+// cycle on a relay that is full or draining.
 //
 // The authority is wrapped the way RFC 7065 requires, so an IPv6 relay address
 // reads turn:[2001:db8::1]:3478 rather than an unparseable turn:2001:db8::1:3478.
@@ -325,7 +326,7 @@ func (r *Relay) ListenerPort(listener *turnfleetv1alpha1.ListenerSpec) int32 {
 
 // MetricsPort is the port coturn serves its metrics endpoint on.
 //
-// It is offset for the same reason the listener ports are: relays on one node
+// It is offset for the same reason the listener ports are. Relays on one node
 // cannot both bind one port, and coturn's metrics endpoint binds every address
 // on the node rather than the relay's own address.
 func (r *Relay) MetricsPort() int32 {

@@ -25,13 +25,13 @@ func Commit() string { return commit }
 // Date returns the build timestamp in RFC 3339 form.
 func Date() string { return date }
 
-// Info returns the version, commit and date, falling back to the module build
+// Info returns the version, commit and date. It falls back to the module build
 // info when the binary was built without the Makefile (for example `go run`).
 //
-// Its results must not be named version, commit and date: those are the package
+// Its results must not be named version, commit and date. Those are the package
 // variables the linker stamps, and a named result shadows the variable it is
 // named after. Naming them so is why every binary reported
-// "turnfleet-probe  (, )". The accessors read the stamped variables, and this
+// "turnfleet-probe  (, )": the accessors read the stamped variables, and this
 // function read its own empty results.
 func Info() (v, c, d string) {
 	v, c, d = version, commit, date

@@ -149,9 +149,9 @@ func TestComputePlanRejectsOverlap(t *testing.T) {
 }
 
 // TestPartitionedRelaysGetTheirOwnListenerPorts is the property that makes
-// PartitionedIP work at all: two relays on one address cannot both bind the same
-// listening port, so each relay on an address gets its own port from the pool's
-// base port.
+// PartitionedIP work at all. Two relays on one address cannot both bind the
+// same listening port, so each relay on an address gets its own port from the
+// pool's base port.
 func TestPartitionedRelaysGetTheirOwnListenerPorts(t *testing.T) {
 	t.Parallel()
 
@@ -603,8 +603,8 @@ func TestComputePlanIPv6(t *testing.T) {
 
 // TestComputePlanDualStack is the property that decides what DualStack means:
 // one relay identity per address family per node, each owning the whole port
-// range, and one metrics port per relay on the node, because coturn's metrics
-// endpoint binds every address on the node rather than the relay's own.
+// range. It also pins one metrics port per relay on the node, because coturn's
+// metrics endpoint binds every address on the node rather than the relay's own.
 func TestComputePlanDualStack(t *testing.T) {
 	t.Parallel()
 
@@ -695,9 +695,9 @@ func TestComputePlanFamilySkipsNodesWithoutThatFamily(t *testing.T) {
 	}
 }
 
-// TestComputePlanDualStackPartitionedIP keeps the two offsets distinct: the
+// TestComputePlanDualStackPartitionedIP keeps the two offsets distinct. The
 // listener port is offset per address (two relays on one address cannot bind
-// one port), and the metrics port is offset per node (coturn's metrics endpoint
+// one port). The metrics port is offset per node (coturn's metrics endpoint
 // binds every address on the node).
 func TestComputePlanDualStackPartitionedIP(t *testing.T) {
 	t.Parallel()
@@ -815,8 +815,8 @@ func TestComputePlanIPv6IsStable(t *testing.T) {
 	}})
 
 	// Pinned first: without it a planner that placed nothing would satisfy the
-	// size comparison below with 0 == 0 and never enter the loop, so the test
-	// would pass while proving nothing.
+	// size comparison below with 0 == 0 and never enter the loop. The test
+	// would then pass while proving nothing.
 	if len(first.Relays) != 2 {
 		t.Fatalf("planned %d relays, want 2: two IPv6 nodes and two replicas", len(first.Relays))
 	}
@@ -830,10 +830,10 @@ func TestComputePlanIPv6IsStable(t *testing.T) {
 	}
 }
 
-// TestAddressChangeIsANewIdentity is the planner half of the drain path: a
-// relay's identity is (address, port range), so when a node's address changes
-// (the relay-address annotation moving, a cloud address being reattached), the
-// old identity disappears from the plan and the controller drains it instead of
+// TestAddressChangeIsANewIdentity is the planner half of the drain path. A
+// relay's identity is (address, port range). When a node's address changes (the
+// relay-address annotation moving, a cloud address being reattached), the old
+// identity disappears from the plan. The controller then drains it instead of
 // reusing a pod that is relaying on an address it no longer owns.
 func TestAddressChangeIsANewIdentity(t *testing.T) {
 	t.Parallel()

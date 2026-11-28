@@ -40,9 +40,9 @@ type RenderInput struct {
 	// Spec is the pool spec.
 	Spec turnfleetv1alpha1.TURNPoolSpec
 
-	// DeniedCIDRs and AllowedCIDRs are the effective peer policy: the pool's
-	// own lists plus whatever the controller observed (the pod CIDRs of the
-	// relay nodes, for example).
+	// DeniedCIDRs and AllowedCIDRs are the effective peer policy. They hold the
+	// pool's own lists plus whatever the controller observed (the pod CIDRs of
+	// the relay nodes, for example).
 	DeniedCIDRs  []string
 	AllowedCIDRs []string
 
@@ -52,11 +52,10 @@ type RenderInput struct {
 
 // Render produces the coturn configuration file for one relay.
 //
-// Every flag emitted here exists in the pinned coturn image: the renderer is
-// covered by a test that checks each one against the captured
-// `turnserver --help` output of that image
-// (testdata/coturn-4.18.0-r0-help.txt). Adding a flag means re-capturing that
-// file from a new pin.
+// Every flag emitted here exists in the pinned coturn image. A test covers the
+// renderer: it checks each flag against the captured `turnserver --help` output
+// of that image (testdata/coturn-4.18.0-r0-help.txt). Adding a flag means
+// re-capturing that file from a new pin.
 func Render(in *RenderInput) (string, error) {
 	if in.Relay.DetectsBind() {
 		return "", fmt.Errorf("relay %s decides its bind address on the node: render it with RenderCandidates", in.Relay.Name)
@@ -65,9 +64,10 @@ func Render(in *RenderInput) (string, error) {
 }
 
 // Candidates are the two configurations of a relay that decides its bind
-// address when its pod starts (ADR 23). Both listen on the loopback address of
-// the relay's family as well, so that a readiness probe fixed at pod creation
-// reaches the listener whichever configuration the node runs.
+// address when its pod starts (ADR 23). Both also listen on the loopback
+// address of the relay's family. The pod's readiness probe is fixed at pod
+// creation, and this lets it reach the listener whichever configuration the
+// node runs.
 type Candidates struct {
 	// Local binds Relay.LocalBindAddress, for a node that holds it on an
 	// interface. The relay advertises Relay.Address.
@@ -158,7 +158,7 @@ func validateRenderInput(in *RenderInput) error {
 	// address family ("that ip will be reported as relay IP address of all
 	// allocations of its own address family"). A relay that advertises an IPv6
 	// address while binding an IPv4 one would advertise an address no peer can
-	// reach it on, so refuse instead of rendering it.
+	// reach it on. Refuse instead of rendering it.
 	advertised := AddressFamilyOf(in.Relay.Address)
 	if advertised == "" {
 		return fmt.Errorf("relay address %q is not an IP address", in.Relay.Address)
@@ -168,7 +168,7 @@ func validateRenderInput(in *RenderInput) error {
 		return fmt.Errorf("relay bind address %q is not an IP address", in.Relay.BindAddress)
 	}
 	if advertised != bound {
-		return fmt.Errorf("relay %s advertises %s (%s) but binds %s (%s): an advertised address is reachable from the address it is mapped to in the same family",
+		return fmt.Errorf("relay %s advertises %s (%s) but binds %s (%s): external-ip maps an address only within one address family",
 			in.Relay.Name, in.Relay.Address, advertised, in.Relay.BindAddress, bound)
 	}
 	return nil
@@ -184,10 +184,10 @@ func writeHeader(b *strings.Builder, in *RenderInput) {
 }
 
 // writeAddressing binds the listener and the relay sockets on the address the
-// relay owns, so traffic addressed to (address, port) reaches this process and
-// no other.
+// relay owns. Traffic addressed to (address, port) then reaches this process
+// and no other.
 //
-// The flags are the same for both address families and take the address bare:
+// The flags are the same for both address families and take the address bare.
 // coturn writes listening-ip, relay-ip and external-ip as they are given, so an
 // IPv6 relay renders listening-ip=2001:db8::1 with no brackets. external-ip
 // takes "public/private" and coturn splits it on the slash, which is why an
@@ -195,9 +195,9 @@ func writeHeader(b *strings.Builder, in *RenderInput) {
 func writeAddressing(b *strings.Builder, in *RenderInput, loopback string) {
 	fmt.Fprintf(b, "listening-ip=%s\n", in.Relay.BindAddress)
 	if loopback != "" {
-		// Only a relay that decides its bind address on the node listens on
-		// loopback too, for the readiness probe. relay-ip below stays the
-		// bound node address, so relayed traffic never uses loopback.
+		// Only a relay that decides its bind address on the node listens
+		// on loopback too, for the readiness probe. relay-ip below stays
+		// the bound node address, so relayed traffic never uses loopback.
 		fmt.Fprintf(b, "listening-ip=%s\n", loopback)
 	}
 	fmt.Fprintf(b, "relay-ip=%s\n", in.Relay.BindAddress)
@@ -239,9 +239,9 @@ func writeListeners(b *strings.Builder, in *RenderInput, plainPort, tlsPort int3
 
 // writeCapacity emits the relay port range, which is this relay's capacity.
 // coturn allocates UDP and TCP relay endpoints from this one range
-// (turnports_create builds both maps from the same bounds), so the range bounds
-// capacity for every transport and TCP relays stay available for clients that
-// need them.
+// (turnports_create builds both maps from the same bounds). The range therefore
+// bounds capacity for every transport, and TCP relays stay available for
+// clients that need them.
 func writeCapacity(b *strings.Builder, in *RenderInput) {
 	fmt.Fprintf(b, "min-port=%d\n", in.Relay.PortRange.Start)
 	fmt.Fprintf(b, "max-port=%d\n", in.Relay.PortRange.End)
@@ -290,8 +290,8 @@ func writeExtraArgs(b *strings.Builder, args []string) {
 }
 
 // listenerPorts returns the plain and TLS listener ports and whether each kind
-// is declared. coturn serves UDP and TCP on one plain port; the webhook already
-// guarantees that the declared plain listeners agree.
+// is declared. coturn serves UDP and TCP on one plain port, and the webhook
+// already guarantees that the declared plain listeners agree.
 func listenerPorts(listeners []turnfleetv1alpha1.ListenerSpec, portOffset int32) (plain, tls int32, hasPlain, hasTLS bool, err error) {
 	for _, listener := range listeners {
 		port := listener.Port + portOffset
@@ -323,8 +323,8 @@ func hasTransport(listeners []turnfleetv1alpha1.ListenerSpec, protocol turnfleet
 	return false
 }
 
-// SortRelays orders relays by node name and then by port range, which is the
-// order the planner produces and the order the status and the URIs use.
+// SortRelays orders relays by node name, then address, then port range. This is
+// the order the planner produces and the order the status and the URIs use.
 func SortRelays(relays []Relay) {
 	slices.SortFunc(relays, func(a, b Relay) int {
 		if c := strings.Compare(a.NodeName, b.NodeName); c != 0 {

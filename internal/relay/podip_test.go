@@ -67,7 +67,7 @@ func TestComputePlanPodIP(t *testing.T) {
 	}
 }
 
-// TestComputePlanPodIPIsStable is the property across restarts: the same
+// TestComputePlanPodIPIsStable is the property across restarts. The same
 // declarations in any observation order produce the same relays in the same
 // order, so a restart or a leader change cannot move a relay.
 func TestComputePlanPodIPIsStable(t *testing.T) {
@@ -89,7 +89,7 @@ func TestComputePlanPodIPIsStable(t *testing.T) {
 	}})
 
 	// Pinned first: three declared addresses and three replicas must place
-	// three relays, and without this a planner that placed nothing would pass
+	// three relays. Without this check, a planner that placed nothing would pass
 	// the size comparison below with 0 == 0 and never enter the loop.
 	if len(first.Relays) != 3 {
 		t.Fatalf("planned %d relays, want 3: three declared addresses on two nodes", len(first.Relays))
@@ -133,11 +133,11 @@ func TestComputePlanPodIPRejectsDuplicateAddress(t *testing.T) {
 	}
 }
 
-// TestComputePlanPodIPAddressChanged is the drain the mode relies on: when the
+// TestComputePlanPodIPAddressChanged is the drain the mode relies on. When the
 // address a relay was planned with disappears from its node's declaration, the
-// relay's identity changes, so its pod is no longer planned and drains instead
-// of the relay silently re-advertising whatever address the pod happens to hold
-// (ADR 6).
+// relay's identity changes. Its pod is then no longer planned and drains,
+// instead of the relay silently re-advertising whatever address the pod happens
+// to hold (ADR 6).
 func TestComputePlanPodIPAddressChanged(t *testing.T) {
 	t.Parallel()
 

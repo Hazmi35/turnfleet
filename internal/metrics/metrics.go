@@ -115,8 +115,9 @@ func SetProbe(namespace, pool, relayName string, succeeded bool, duration time.D
 
 // RecordAllocationFailure counts a TURN allocation failure the probe observed.
 //
-// coturn exposes no per-error-code failure counters, so the probe is the source
-// of truth for code 508 (Insufficient Capacity), which is the saturation signal.
+// coturn exposes no per-error-code failure counters. The probe is therefore the
+// source of truth for code 508 (Insufficient Capacity), which is the saturation
+// signal.
 func RecordAllocationFailure(namespace, pool, relayName string, code int) {
 	allocationFailures.With(prometheus.Labels{
 		labelNamespace: namespace,
@@ -127,19 +128,18 @@ func RecordAllocationFailure(namespace, pool, relayName string, code int) {
 }
 
 // ForgetPool drops every gauge series of a pool before the caller republishes
-// the relays that still exist, so a deleted relay or pool leaves no stale
-// sample behind.
+// the relays that still exist. A deleted relay or pool therefore leaves no
+// stale sample behind.
 //
-// It drops all five gauges, the probe outcome included: every one of them has
-// to be written again by the caller for every relay that still exists. A gauge
-// the caller writes before this call does not survive it, so the caller
-// publishes after, never before.
+// It drops all five gauges, the probe outcome included. The caller has to write
+// every one of them again for every relay that still exists. A gauge the caller
+// writes before this call does not survive it, so the caller publishes after,
+// never before.
 //
-// The allocation failure counter is deliberately left alone: it is cumulative,
+// The allocation failure counter is deliberately left alone. It is cumulative,
 // and the controller calls ForgetPool on every reconcile, so deleting it would
-// reset the saturation signal to zero several times a minute. A counter that
-// keeps its history across reconciles is the honest representation; the series
-// disappears with the process.
+// reset the saturation signal to zero several times a minute. A counter keeps
+// its history across reconciles, and its series disappears with the process.
 func ForgetPool(namespace, pool string) {
 	selector := prometheus.Labels{labelNamespace: namespace, labelPool: pool}
 	relayAllocations.DeletePartialMatch(selector)
@@ -186,7 +186,7 @@ func ParseCoturnMetrics(r io.Reader) (CoturnSample, error) {
 }
 
 // metricValue reads a sample regardless of whether coturn exposed it as a gauge
-// or a counter: the pinned version uses gauges for allocations and counters for
+// or a counter. The pinned version uses gauges for allocations and counters for
 // traffic.
 func metricValue(metric *dto.Metric) float64 {
 	switch {
@@ -203,9 +203,9 @@ func metricValue(metric *dto.Metric) float64 {
 
 // ScrapeCoturn reads a relay's metrics endpoint.
 //
-// The scrape is deliberately short: a relay that cannot answer in time is
-// reported as a scrape error and the controller keeps its last known counts
-// rather than inventing capacity pressure out of a timeout.
+// The scrape is deliberately short. A relay that cannot answer in time is
+// reported as a scrape error. The controller keeps its last known counts rather
+// than inventing capacity pressure out of a timeout.
 func ScrapeCoturn(ctx context.Context, client *http.Client, url string) (CoturnSample, error) {
 	if client == nil {
 		client = &http.Client{Timeout: 2 * time.Second}

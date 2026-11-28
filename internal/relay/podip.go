@@ -10,30 +10,31 @@ import (
 
 // PodIP mode is the one addressing mode whose relay address is held by the pod
 // rather than by the node. Its contract lives here because the planner and the
-// admission webhook both have to read the same declaration the controller
-// observes: what an address looks like, and whether it may be advertised at all
-// (docs/adr/0018-addressing-mode-podip.md).
+// admission webhook both have to read the declaration the controller observes.
+// The contract covers what an address looks like, and whether it may be
+// advertised at all (docs/adr/0018-addressing-mode-podip.md).
 
 // PodAddressesAnnotation declares, on a relay node, the addresses reserved for
 // a PodIP pool's relays: one relay per address, each owning the whole relay
 // port range. A declaration may carry the prefix length the pod's attachment
-// should ask its IPAM for ("203.0.113.21/24"); the relay always advertises the
-// bare address.
+// should ask its IP address management (IPAM) for ("203.0.113.21/24"). The
+// relay always advertises the bare address.
 //
 // The declaration is on the node, not in the pool spec, and that is what
-// separates the mode from ExternalIPPool: there the address must already be
-// attached to the node and the pool only names it, while here the operator
+// separates the mode from ExternalIPPool. There the address must already be
+// attached to the node, and the pool only names it. Here the cluster operator
 // reserves the address for a pod and says so where the address lives. The
-// operator owns the IPAM; this operator does not.
+// cluster operator owns the IPAM; the controller does not.
 const PodAddressesAnnotation = "turnfleet.hzmi.dev/relay-pod-addresses"
 
 // PodAddress decodes a declared PodIP address: the bare address a relay binds
 // and advertises, and whether the declaration is usable at all.
 //
 // A declaration may carry a prefix ("203.0.113.21/24"). The prefix is not part
-// of the relay identity, which is (address, port range), but it is what
-// the CNI IPAM plugins want in a pod's "ips" request, so the controller passes
-// the declaration through unchanged and the planner keeps the bare address.
+// of the relay identity, which is (address, port range). It is what the
+// Container Network Interface (CNI) IPAM plugins want in a pod's "ips" request.
+// The controller passes the declaration through unchanged, and the planner
+// keeps the bare address.
 func PodAddress(declared string) (string, bool) {
 	declared = strings.TrimSpace(declared)
 	if declared == "" {
@@ -69,18 +70,20 @@ func PodIPAttachmentParts(ref, poolNamespace string) (namespace, name string, ok
 // IndividuallyRoutable reports whether an address may be a PodIP relay
 // address, and the reason it may not.
 //
-// A PodIP relay advertises the address the pod itself holds and no load
-// balancer is in the path, so the address has to be one a peer's network can
-// route to on its own. Whether it is, is the operator's judgement and the
-// external vantage point (docs/adr/0007-probe-vantage-point.md) is what proves
-// it: an address inside a private range (RFC 1918), the carrier-grade NAT
-// range (RFC 6598) or an IPv6 unique local range (RFC 4193) is legal when the
-// peers route it, which is a hub-and-spoke cluster whose pod CIDR is peered
-// while the node subnet is not.
+// A PodIP relay advertises the address the pod itself holds, and no load
+// balancer is in the path. The address therefore has to be one a peer's network
+// can route to on its own.
+//
+// Whether it is routable is the operator's judgement, and the external vantage
+// point (docs/adr/0007-probe-vantage-point.md) proves it. An address inside a
+// private range (RFC 1918) is legal when the peers route it. So is one in the
+// carrier-grade NAT range (RFC 6598) or an IPv6 unique local range (RFC 4193).
+// That happens in a hub-and-spoke cluster whose pod CIDR is peered while the
+// node subnet is not.
 //
 // This function therefore refuses only the addresses that cannot work at all
-// (unspecified, loopback, link-local unicast and multicast), where admitting
-// one would produce a relay that allocates, probes healthy in-cluster, and is
+// (unspecified, loopback, link-local unicast and multicast). Admitting one
+// would produce a relay that allocates, probes healthy in-cluster, and is
 // unreachable from every peer.
 func IndividuallyRoutable(address string) (routable bool, reason string) {
 	addr, err := netip.ParseAddr(strings.TrimSpace(address))

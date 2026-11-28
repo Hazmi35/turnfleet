@@ -15,13 +15,13 @@ import (
 // ComputePlan derives the desired relay set for a pool.
 //
 // It is deterministic: the same nodes and the same spec always produce the same
-// relays, in the same order, so a controller restart, a leader change or an
-// unrelated reconcile cannot move a relay. A relay moves only when its node or
-// its address disappears.
+// relays, in the same order. A controller restart, a leader change or an
+// unrelated reconcile therefore cannot move a relay. A relay moves only when
+// its node or its address disappears.
 //
 // Two relays must never end up owning overlapping ports on the same relay
-// address: that would let the second process bind a port the first one is
-// already relaying on, and the capacity of the pool would silently be lower
+// address. That would let the second process bind a port the first one is
+// already relaying on. The capacity of the pool would then silently be lower
 // than the sum of its parts. Every candidate is therefore checked against the
 // addresses already used before it is placed.
 func ComputePlan(in *PlanInput) Plan {
@@ -29,11 +29,11 @@ func ComputePlan(in *PlanInput) Plan {
 
 	replicas := max(in.Spec.Replicas, 0)
 
-	// A pool whose port space is empty or inverted cannot host a relay: the
+	// A pool whose port space is empty or inverted cannot host a relay. The
 	// validation webhook rejects it, but the planner is also called with specs
-	// that never passed admission (a fuzzer, a test, a future code path), and
-	// placing a relay with an inverted range would render a coturn configuration
-	// whose capacity is nonsense.
+	// that never passed admission (a fuzzer, a test, a future code path).
+	// Placing a relay with an inverted range would render a coturn
+	// configuration whose capacity is nonsense.
 	declared := PortRange{Start: in.Spec.RelayPortRange.Start, End: in.Spec.RelayPortRange.End}
 	if declared.Ports() <= 0 {
 		return Plan{Unplaced: replicas, Notes: []string{fmt.Sprintf(
@@ -116,11 +116,13 @@ func (c *candidate) relay(poolName string) Relay {
 }
 
 // candidatesFor lists every relay the addressing mode could place, in a stable
-// order: nodes are visited in name order, each node's address families in the
+// order. Nodes are visited in name order, each node's address families in the
 // pool's family order, and within an address the port slices in ascending
-// order. Relays are therefore filled node by node, which means a scale-up
-// appends relays to the last node in use and a scale-down removes them from it:
-// existing relays keep their identity.
+// order.
+//
+// Relays are therefore filled node by node. A scale-up appends relays to the
+// last node in use, and a scale-down removes them from it, so existing relays
+// keep their identity.
 //
 // One node may carry several relays for two reasons: a DualStack pool plans one
 // relay per family, and PartitionedIP splits one address between several. Both
@@ -198,10 +200,10 @@ func candidatesForFamily(spec *turnfleetv1alpha1.TURNPoolSpec, node *Node, famil
 		return out
 
 	case turnfleetv1alpha1.AddressingModePodIP:
-		// Every relay in this mode owns its own address: a node's declared
+		// Every relay in this mode owns its own address. A node's declared
 		// pod addresses are one relay each, and each relay owns the whole port
-		// range. The address is declared by the operator on the node, so it is
-		// known before the pod exists and the relay identity stays stable.
+		// range. The operator declares the address on the node, so it is known
+		// before the pod exists and the relay identity stays stable.
 		addresses := declaredPodAddresses(node, family)
 		out := make([]candidate, 0, len(addresses))
 		for _, addr := range addresses {
@@ -244,8 +246,8 @@ func declaredPodAddresses(node *Node, family turnfleetv1alpha1.AddressingFamily)
 // PartitionPortRange splits a pool's port space into relaysPerNode disjoint
 // slices. The slices sum back to the original range, which is why several
 // relays on one address add concurrency but not capacity. The remainder goes to
-// the first slices, so every slice is non-empty as long as the range is at least
-// as wide as the number of relays.
+// the first slices. Every slice is therefore non-empty as long as the range is
+// at least as wide as the number of relays.
 func PartitionPortRange(portRange PortRange, relaysPerNode int32) []PortRange {
 	ports := portRange.Ports()
 	if ports <= 0 || relaysPerNode <= 0 {
@@ -286,10 +288,10 @@ func normalizeNodes(nodes []Node) []Node {
 }
 
 // EffectiveBindAddress is the local address the relay on a declared address
-// binds: its bindAddress when it declares one (the node holds a private address
-// and the network translates address to it), otherwise the address itself. The
-// ExternalIPPool entry is the one place the operator states this pair, so the
-// planner and the webhook read it through here.
+// binds. It is its bindAddress when it declares one (the node holds a private
+// address and the network translates address to it), otherwise the address
+// itself. The ExternalIPPool entry is the one place the operator states this
+// pair, so the planner and the webhook read it through here.
 func EffectiveBindAddress(entry turnfleetv1alpha1.ExternalAddress) string {
 	if entry.BindAddress != "" {
 		return entry.BindAddress
@@ -298,12 +300,13 @@ func EffectiveBindAddress(entry turnfleetv1alpha1.ExternalAddress) string {
 }
 
 // bindAddressProblem says why an entry's bindAddress cannot be bound, or
-// returns "" when the entry has none or it is usable. It is what the renderer
-// refuses (a value that is not an IP address, or of another family than
-// address) plus the addresses no peer can reach a relay on. The validating
-// webhook and the CRD's validation rules reject the same values at admission,
-// but a pool can reach the planner without either (a cluster without the
-// webhook, an object stored before the rules existed).
+// returns "" when the entry has none or it is usable. It covers what the
+// renderer refuses: a value that is not an IP address, or one of another family
+// than address. It also covers the addresses no peer can reach a relay on.
+//
+// The validating webhook and the CRD's validation rules reject the same values
+// at admission. A pool can still reach the planner without either. Examples are
+// a cluster without the webhook and an object stored before the rules existed.
 func bindAddressProblem(entry turnfleetv1alpha1.ExternalAddress) string {
 	if entry.BindAddress == "" {
 		return ""
@@ -340,8 +343,8 @@ func unusableBindAddressNotes(spec *turnfleetv1alpha1.TURNPoolSpec) []string {
 }
 
 // declaredAddresses returns the pool's declared addresses for one node in one
-// address family, sorted by address. The family comes from the address itself:
-// a declared address is whatever is attached to the node, and a duplicated
+// address family, sorted by address. The family comes from the address itself.
+// A declared address is whatever is attached to the node, so a duplicated
 // family field could only disagree with it.
 func declaredAddresses(spec *turnfleetv1alpha1.TURNPoolSpec, node *Node, family turnfleetv1alpha1.AddressingFamily) []turnfleetv1alpha1.ExternalAddress {
 	if spec.Addressing.ExternalIPPool == nil {

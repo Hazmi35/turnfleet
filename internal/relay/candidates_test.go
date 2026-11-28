@@ -68,9 +68,9 @@ func detectingInputs() map[string]RenderInput {
 }
 
 // TestRenderCandidatesGoldenFiles pins both configurations of a relay that
-// decides its bind address on the node: one for a node that holds the address
-// (no external-ip), one for a node behind 1:1 NAT (external-ip maps the
-// advertised address to the private one).
+// decides its bind address on the node. One is for a node that holds the
+// address (no external-ip). The other is for a node behind 1:1 NAT (external-ip
+// maps the advertised address to the private one).
 func TestRenderCandidatesGoldenFiles(t *testing.T) {
 	t.Parallel()
 
@@ -104,10 +104,10 @@ func TestRenderCandidatesGoldenFiles(t *testing.T) {
 }
 
 // TestRenderCandidatesBindWhatTheNodeHolds checks the property the two
-// variants exist for, without the golden files: the held variant binds the
-// local address and maps nothing, the mapped variant binds the private address
-// and maps the advertised one, and both listen on loopback for the probe and
-// bind the relay sockets to the same address as the listener.
+// variants exist for, without the golden files. The held variant binds the
+// local address and maps nothing. The mapped variant binds the private address
+// and maps the advertised one. Both listen on loopback for the probe and bind
+// the relay sockets to the same address as the listener.
 func TestRenderCandidatesBindWhatTheNodeHolds(t *testing.T) {
 	t.Parallel()
 
@@ -186,11 +186,11 @@ func TestRenderedCandidatesFlagsExistInPinnedCoturn(t *testing.T) {
 	}
 }
 
-// TestRenderSeparatesDetectingFromPlainRelays pins that a relay that decides
-// its bind address on the node is never rendered as a single configuration, and
-// a relay that does not is never rendered as candidates: one would bind an
-// address the node may not hold, the other would carry a loopback listener no
-// other relay has.
+// TestRenderSeparatesDetectingFromPlainRelays pins two rules. A relay that
+// decides its bind address on the node is never rendered as a single
+// configuration. A relay that does not is never rendered as candidates. The
+// first would bind an address the node may not hold, and the second would carry
+// a loopback listener no other relay has.
 func TestRenderSeparatesDetectingFromPlainRelays(t *testing.T) {
 	t.Parallel()
 
