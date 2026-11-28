@@ -172,7 +172,7 @@ func (r *TURNPoolReconciler) Reconcile(ctx context.Context, req ctrl.Request) (c
 	if secret == "" {
 		// Without the shared secret a relay would refuse every credential, so
 		// the pool cannot converge: say so and retry.
-		message := fmt.Sprintf("secret %s/%s has no key %q: relays cannot authenticate clients",
+		message := fmt.Sprintf("secret %s/%s has no non-empty key %q, or does not exist: relays cannot authenticate clients",
 			pool.Namespace, pool.Spec.Auth.SecretRef.Name, pool.Spec.Auth.SecretRef.Key)
 		r.Recorder.Eventf(pool, nil, corev1.EventTypeWarning, "AuthSecretMissing", "Validate", "%s", message)
 		if err := r.writeStatus(ctx, pool, &statusInputs{
