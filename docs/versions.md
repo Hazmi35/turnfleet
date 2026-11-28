@@ -150,10 +150,10 @@ binary, or installed by the controller or the chart.
 
 * **Multus** (`k8snetworkplumbingwg/multus-cni`, thick plugin).
   `MULTUS_IMAGE` in the `Makefile` is the daemon image by tag and digest
-  (`v4.3.1-thick@sha256:…`). `test/fixtures/multus-daemonset-thick.yaml` is the
+  (`v4.3.2-thick@sha256:…`). `test/fixtures/multus-daemonset-thick.yaml` is the
   manifest of the same release (`deployments/multus-daemonset-thick.yml` at
-  `v4.3.1`), vendored unchanged: its sha256 is
-  `24fb29530b760d28126bba76bd91fac8fd74100b53d9fc65943c223e3a82be30`. The
+  `v4.3.2`), vendored unchanged: its sha256 is
+  `5e25393b382931836b48a77a085c536b133d545dc2a1254702442ea4c0f2ed73`. The
   manifest names the moving `snapshot-thick` tag. `make kind-multus` replaces
   that tag with `MULTUS_IMAGE` when it applies the file. The repository
   therefore never carries an unpinned reference in a form that gets applied.
