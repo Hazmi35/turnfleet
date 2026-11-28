@@ -23,17 +23,17 @@ import (
 	"github.com/Hazmi35/turnfleet/internal/relay"
 )
 
-// podIPEventTimeout bounds each wait for the controller to act on a relay pod:
-// the pod has to be created, scheduled, started and observed Running before its
+// podIPEventTimeout bounds each wait for the controller to act on a relay pod.
+// The pod has to be created, scheduled, started and observed Running before its
 // address can be read back.
 const podIPEventTimeout = 3 * time.Minute
 
 // TestPodIPRelayWhoseDeclaredAddressThePodCannotHold covers the PodIP read-back
 // against a real pod. The relay node declares an address, and the pool names no
-// attachment, so the pod comes up on its own address on the default network and
-// cannot hold the declared one. The controller must notice, drain the relay
-// instead of advertising an address its clients were not given, and never
-// publish it.
+// attachment. The pod therefore comes up on its own address on the default
+// network and cannot hold the declared one. The controller must notice and
+// drain the relay instead of advertising an address its clients were not given.
+// It must never publish that address.
 //
 // The declared address is a documentation address (RFC 5737), which admission
 // and the reconciler both accept as individually routable. The relay fails
@@ -49,8 +49,8 @@ func TestPodIPRelayWhoseDeclaredAddressThePodCannotHold(t *testing.T) {
 
 	ctx := context.Background()
 
-	// The annotation is registered for removal before the pool is created, so
-	// the pool is deleted first and the node is clean when the next case runs.
+	// The annotation is registered for removal before the pool is created. So
+	// the pool is deleted first, and the node is clean when the next case runs.
 	annotateNode(t, relayNode("-worker3"), relay.PodAddressesAnnotation, declared)
 
 	createPool(t, &turnfleetv1alpha1.TURNPool{
@@ -66,7 +66,7 @@ func TestPodIPRelayWhoseDeclaredAddressThePodCannotHold(t *testing.T) {
 		},
 	})
 
-	// A case that cannot tell why it failed is only a red job, so a failure
+	// A case that cannot tell why it failed is only a failed job. So a failure
 	// logs what the pool, its pods and the controller were doing. This runs
 	// before the pool is deleted, because cleanups run last in, first out.
 	t.Cleanup(func() {
@@ -123,14 +123,14 @@ func TestPodIPRelayWhoseDeclaredAddressThePodCannotHold(t *testing.T) {
 		return len(poolEvents(ctx, t, name, "RelayDrained")) > 0, nil
 	})
 
-	// Whatever cycle the pool is in, it reports no ready relay and publishes no
-	// URI, in the status and in the ConfigMap the credential issuer reads.
+	// Whatever cycle the pool is in, it reports no ready relay. It publishes no
+	// URI, in the status or in the ConfigMap the credential issuer reads.
 	requirePoolNotReady(ctx, t, name)
 }
 
 // requireAddressChangedEvents checks every RelayAddressChanged event of a pool:
-// a warning that names the planned address and an address the pod holds, which
-// is another one.
+// a warning that names the planned address and the different address the pod
+// holds.
 func requireAddressChangedEvents(ctx context.Context, t *testing.T, poolName, declared string) {
 	t.Helper()
 
@@ -273,8 +273,8 @@ func poolEvents(ctx context.Context, t *testing.T, poolName, reason string) []ev
 }
 
 // publishedURIs is everything a client could be handed for a pool: the status
-// list and the ConfigMap the credential issuer reads, joined for a substring
-// check.
+// list and the ConfigMap the credential issuer reads. It is joined for a
+// substring check.
 func publishedURIs(ctx context.Context, t *testing.T, poolName string) string {
 	t.Helper()
 

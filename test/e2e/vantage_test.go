@@ -45,7 +45,7 @@ const (
 	vantageJob = "vantage-runner-manual"
 
 	// vantagePool is both the pool this test creates and the pool the shipped
-	// manifest targets, so the manifest is applied as a user would apply it.
+	// manifest targets. So the test applies the manifest as a user would.
 	vantagePool = "demo"
 )
 
@@ -55,8 +55,8 @@ var probeImage = env(envProbeImage, defaultProbeImage)
 // TestVantageRunnerInCluster runs the shipped runner manifest in the cluster
 // and checks that the controller reports what it published.
 //
-// The runner runs on a pod network, so this proves the delivery path and the
-// condition, not that a peer outside the cluster can reach the relay: for that
+// The runner runs on a pod network. So this proves the delivery path and the
+// condition, not that a peer outside the cluster can reach the relay. For that,
 // the same binary has to run outside the cluster's network. See
 // docs/adr/0015-vantage-result-delivery.md.
 func TestVantageRunnerInCluster(t *testing.T) {
@@ -76,8 +76,8 @@ func TestVantageRunnerInCluster(t *testing.T) {
 	})
 
 	// waitForRelays returns only once the controller's own in-cluster probe has
-	// succeeded. A failing vantage result must show through that passing
-	// result, and not be hidden by it.
+	// succeeded. A failing vantage result must stay visible next to that
+	// passing result, and not be hidden by it.
 	status := waitForRelays(ctx, t, vantagePool, 1)
 	relayStatus := status.Status.Relays[0]
 	if relayStatus.RelayAddress == nil {
@@ -88,8 +88,8 @@ func TestVantageRunnerInCluster(t *testing.T) {
 	}
 
 	applyVantageManifest(t)
-	// The shipped CronJob runs every five minutes; this test runs its Job by
-	// hand, and the schedule must not publish over what the test asserts.
+	// The shipped CronJob runs every five minutes. This test runs its Job by
+	// hand, so the schedule must not publish over what the test asserts.
 	suspendVantageRunner(t, true)
 	runVantageRunner(t)
 
@@ -134,9 +134,9 @@ func TestVantageRunnerInCluster(t *testing.T) {
 		t.Errorf("the in-cluster probe reports %s while the vantage point reports unreachable, want True: "+
 			"the in-cluster result is what must not mask it", got)
 	}
-	// The vantage failure is reported, and it does not reach into what the
-	// cluster says about the relay. The pool is ready and still usable from
-	// inside, which is exactly the shape of the failure ADR 7 describes.
+	// The vantage failure is reported, and it does not change what the cluster
+	// says about the relay. The pool is ready and still usable from inside,
+	// which is the failure ADR 7 describes.
 	if got := conditionAt(current, controller.ConditionReady); got != metav1.ConditionTrue {
 		t.Errorf("Ready is %s while the relay is healthy in-cluster, want True", got)
 	}
@@ -253,8 +253,9 @@ func publishedPayload(ctx context.Context, t *testing.T) *vantage.Payload {
 	return payload
 }
 
-// publishFailingResult publishes a result that says the pool is unreachable, as
-// a runner outside the cluster would when a firewall or a NAT rule stops it.
+// publishFailingResult publishes a result that says the pool is unreachable. It
+// is the result a runner outside the cluster would publish when a firewall or
+// a NAT rule stops it.
 func publishFailingResult(ctx context.Context, t *testing.T, uri string) {
 	t.Helper()
 

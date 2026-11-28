@@ -19,7 +19,7 @@ import (
 	"github.com/Hazmi35/turnfleet/internal/probe"
 )
 
-// turnClient is a TURN client used to hold allocations, which is how the suite
+// turnClient is a TURN client used to hold allocations. That is how the suite
 // creates the state a relay must protect: a client whose allocation is in use.
 type turnClient struct {
 	conn   net.PacketConn

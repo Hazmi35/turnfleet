@@ -2,22 +2,22 @@
 // Copyright (C) 2026 Turnfleet Authors
 
 // Command turnfleet-probe performs a real TURN Allocate against a relay
-// listener and reports what happened, as JSON.
+// listener and reports what happened (as JSON with --json).
 //
-// It is the same check the controller runs periodically, which is the point:
-// an operator debugging a pool runs exactly what the controller trusts, from
-// outside the cluster, where the answer is authoritative. An in-cluster probe
-// can pass while external reachability fails (hairpin NAT, a firewall in front
-// of the relay node); see docs/capacity-model.md.
+// It runs the same check as the controller's periodic probe. That is the
+// point: an operator debugging a pool runs exactly what the controller trusts,
+// from outside the cluster, where the answer is authoritative. An in-cluster
+// probe can pass while external reachability fails (hairpin NAT, a firewall in
+// front of the relay node); see docs/capacity-model.md.
 //
 //	turnfleet-probe --uri "turn:203.0.113.10:3478?transport=udp" \
 //	  --secret-file ./turn-secret --expect-address 203.0.113.10 \
 //	  --expect-port-range 49152-49199 --json
 //
-// It is also the runner whose result the controller reads: with
-// --uris-configmap it probes every listener URI the pool publishes, and with
+// It is also the runner whose result the controller reads. With
+// --uris-configmap it probes every listener URI the pool publishes. With
 // --publish-configmap it writes the result into the pool's vantage ConfigMap,
-// which the controller turns into the pool's ReachableFromVantage condition
+// and the controller turns that into the pool's ReachableFromVantage condition
 // (docs/adr/0015-vantage-result-delivery.md). That is how a runner runs on a
 // schedule, in the cluster or outside it:
 //
@@ -25,7 +25,8 @@
 //	  --pool demo --secret-file /etc/turnfleet/secret/secret
 //
 // Exit status is 0 when every relay allocated and advertised the expected
-// relayed address, 1 when the check failed, and 2 when the arguments are wrong.
+// relayed address. It is 1 when the check failed and 2 when the arguments are
+// wrong.
 package main
 
 import (

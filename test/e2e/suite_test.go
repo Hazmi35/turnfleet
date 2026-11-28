@@ -6,15 +6,19 @@
 // Package e2e runs the controller against a real kind cluster with a real
 // coturn data plane.
 //
-// The suite is deliberately end to end. It creates TURNPools, waits for the
-// controller to create relay pods on the cluster's relay nodes, and then talks
+// The suite is deliberately end to end. It creates TURNPools and waits for the
+// controller to create relay pods on the cluster's relay nodes. Then it talks
 // to those relays with a real TURN client. Nothing is mocked, because a mock
-// cannot show the failure this project exists to remove: signalling succeeds,
-// the relay candidate never forms, and every pod looks healthy.
+// cannot show the failure this project exists to remove. In that failure
+// signalling succeeds, the relay candidate never forms, and every pod looks
+// healthy.
 //
-// Prerequisites, which `make test-e2e` sets up step by step: the kind cluster
-// from hack/kind-config.yaml with three relay-labelled workers, the coturn image
-// loaded into it, and the controller deployed.
+// `make test-e2e` sets up the prerequisites step by step:
+//
+//   - the kind cluster from hack/kind-config.yaml, with three relay-labelled
+//     workers;
+//   - the coturn image, loaded into that cluster;
+//   - the controller, deployed.
 package e2e
 
 import (
@@ -63,7 +67,7 @@ const (
 // testNamespace holds every object the suite creates.
 const testNamespace = "turnfleet-e2e"
 
-// sharedSecretKey is the key inside the shared HMAC secret, and the value every
+// sharedSecretName and sharedSecretKey locate the shared HMAC secret that every
 // pool in the suite authenticates with.
 const (
 	//nolint:gosec // the name of a fixture object, not a credential.
@@ -89,7 +93,7 @@ func env(key, fallback string) string {
 	return fallback
 }
 
-// relayNode names a kind worker: kind names containers after the nodes, so the
+// relayNode names a kind worker. Kind names containers after the nodes, so the
 // node names the planner sees are the cluster name plus the worker suffix.
 func relayNode(suffix string) string { return kindCluster + suffix }
 
@@ -218,17 +222,17 @@ func cleanupPools(ctx context.Context) {
 // starts from a known state instead of from whatever the previous run left.
 //
 // The moment decides which pools to remove, not the name. The suite creates
-// every pool it owns as e2e-<case> in the turnfleet-e2e namespace, and this
-// runs before the first case, so no pool present now can be this run's. The
-// naming cannot separate this run's pools from a previous run's either: a
-// previous run used the same names, and a failed run leaves exactly those
-// pools behind. So any pool present here is a leftover to remove. It is either
-// a stray applied by hand (config/samples/turnfleet_v1alpha1_turnpool.yaml) or
-// an e2e-* pool an earlier run failed to delete.
+// every pool it owns as e2e-<case> in the turnfleet-e2e namespace. This runs
+// before the first case, so no pool present now can be this run's. The naming
+// cannot separate this run's pools from a previous run's either. A previous
+// run used the same names, and a failed run leaves exactly those pools behind.
+// So any pool present here is a leftover to remove. It is either a stray
+// applied by hand (config/samples/turnfleet_v1alpha1_turnpool.yaml) or an
+// e2e-* pool an earlier run failed to delete.
 //
 // The reason is not tidiness. A pool holds a relay address and a port range.
 // A leftover pool bound to the node address the suite's own pool also uses
-// leaves the two sharing one address, which the controller reports as a
+// leaves the two sharing one address. The controller reports that as a
 // degraded state. The suite would then fail for a reason that is in that
 // earlier run and not in its own diff. The suite owns KIND_CLUSTER (make
 // kind-up and make kind-down manage it), so every pool on it is the suite's to
@@ -241,11 +245,11 @@ func resetPoolState(ctx context.Context) error {
 // for them to go.
 //
 // A TURNPool carries a drain finalizer (controller.FinalizerName) that only a
-// running controller removes. A pool deleted while the controller is down
-// (the case here, a leftover from an earlier failed run) would sit in
-// Terminating forever, and anything waiting on it would block. So if a pool is
-// still there after the bounded wait and still carries that finalizer, strip
-// it, delete the pool again, and wait once more. Nothing else removes it.
+// running controller removes. A pool deleted while the controller is down would
+// sit in Terminating forever, and anything waiting on it would block. That is
+// the case here: a leftover from an earlier failed run. This strips the
+// finalizer from a pool that survives the bounded wait with it, deletes the
+// pool again, and waits once more. Nothing else removes it.
 func removePools(ctx context.Context, reason string, listOpts ...client.ListOption) error {
 	selected := func(ctx context.Context) (*turnfleetv1alpha1.TURNPoolList, error) {
 		list := &turnfleetv1alpha1.TURNPoolList{}
@@ -326,7 +330,7 @@ func createPool(t *testing.T, pool *turnfleetv1alpha1.TURNPool) {
 
 	pool.Namespace = testNamespace
 	if pool.Spec.Dataplane.Image == "" {
-		// The cluster has this image loaded (make load-coturn) and polls it with
+		// The cluster has this image loaded (make load-coturn) and pulls it with
 		// IfNotPresent. Digest pinning is enforced by the validating webhook and
 		// covered by the webhook envtest suite; here the point is the data plane.
 		pool.Spec.Dataplane.Image = coturnImage
@@ -419,7 +423,8 @@ func relayStatus(ctx context.Context, t *testing.T, poolName, relayName string) 
 }
 
 // probeRelay performs a real TURN Allocate against a relay, the way an external
-// client would: from this process, which runs on the host, over the network.
+// client would. This process runs on the host, and the Allocate goes over the
+// network.
 func probeRelay(t *testing.T, address string, port int32, portRange relay.PortRange) probe.Result {
 	t.Helper()
 
@@ -435,8 +440,8 @@ func probeRelay(t *testing.T, address string, port int32, portRange relay.PortRa
 }
 
 // relayListenerHostPort reads the address and listener port a relay publishes in
-// its turnURIs: that is exactly what a client is handed, so the suite probes what
-// a client would use rather than a number it computed itself.
+// its turnURIs. That is exactly what a client is handed, so the suite probes
+// what a client would use rather than a number it computed itself.
 func relayListenerHostPort(t *testing.T, status *turnfleetv1alpha1.RelayStatus) (host string, port int32) {
 	t.Helper()
 
@@ -465,16 +470,15 @@ func relayListenerHostPort(t *testing.T, status *turnfleetv1alpha1.RelayStatus) 
 
 // kubectl runs kubectl against the kind cluster and returns its output.
 //
-// It bounds the call itself rather than inheriting a caller's context: a helper
-// that is polled must not be killed mid-flight by the poll's deadline, or the
-// failure reads as "signal: killed" instead of the condition it was checking.
+// It bounds the call itself rather than inheriting a caller's context. A helper
+// that is polled must not be killed mid-flight by the poll's deadline.
+// Otherwise the failure reads as "signal: killed" instead of the condition it
+// was checking.
 func kubectl(ctx context.Context, t *testing.T, args ...string) string {
 	t.Helper()
 
 	// The call is detached from the caller's cancellation and given its own
-	// deadline: a helper that is polled must not be killed mid-flight by the
-	// poll's deadline, because that reads as "signal: killed" instead of the
-	// condition the caller was checking.
+	// deadline.
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), kubectlTimeout)
 	defer cancel()
 
@@ -492,8 +496,8 @@ func kubectl(ctx context.Context, t *testing.T, args ...string) string {
 const kubectlTimeout = 30 * time.Second
 
 // hostProbe runs the probe CLI from the host and parses its JSON output. It
-// also returns how long the process took, so a caller can hold the probe's own
-// latency against the clock it was observed with.
+// also returns how long the process took, so a caller can compare that time
+// with the probe's own latency.
 func hostProbe(ctx context.Context, t *testing.T, uri string, extraArgs ...string) (probeCLIResult, time.Duration) {
 	t.Helper()
 

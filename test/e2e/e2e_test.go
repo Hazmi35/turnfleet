@@ -34,7 +34,8 @@ const (
 )
 
 // TestHostNetworkMode covers the mode that makes capacity grow with nodes: one
-// relay per labelled node, each on its own address, each allocating for real.
+// relay per labelled node, each on its own address, each making a real
+// allocation.
 func TestHostNetworkMode(t *testing.T) {
 	const name = "e2e-host"
 
@@ -208,7 +209,7 @@ func TestExternalIPPoolMode(t *testing.T) {
 	}
 }
 
-// TestSaturationBecomesObservable is the case the project exists for: a relay
+// TestSaturationBecomesObservable is the case the project exists for. A relay
 // whose ports are exhausted answers 508, the pool says so, and the other relays
 // keep serving.
 func TestSaturationBecomesObservable(t *testing.T) {
@@ -262,11 +263,11 @@ func TestSaturationBecomesObservable(t *testing.T) {
 		return conditionTrue(ctx, t, name, controller.ConditionCapacityPressure), nil
 	})
 
-	// The counter the controller publishes must move. It is scoped to the pool, so
-	// a capacity problem at one relay is attributable. The read needs the
-	// controller to be serving metrics over plain HTTP, which is what
-	// `make test-e2e` deploys; a chart install serves them securely and the
-	// assertion is skipped there with the reason why.
+	// The counter the controller publishes must move. It is scoped to the pool,
+	// so a capacity problem at one relay is attributable. The read needs the
+	// controller to serve metrics over plain HTTP, which `make test-e2e`
+	// deploys. A chart install serves them securely, and the assertion is
+	// skipped there with the reason why.
 	requireReadableMetrics(ctx, t)
 	waitFor(ctx, t, "turnfleet_allocation_failures_total{code=\"508\"} to count the refusal", 90*time.Second,
 		func(ctx context.Context) (bool, error) {
@@ -332,8 +333,8 @@ func TestPeerPolicyRefusesClusterAddresses(t *testing.T) {
 	}
 }
 
-// TestScaleDownDrainsRelayWithAnActiveAllocation covers the drain contract: a
-// relay that is going away leaves the URI list while it still serves, and its pod
+// TestScaleDownDrainsRelayWithAnActiveAllocation covers the drain contract. A
+// draining relay leaves the URI list while it still serves, and its pod
 // survives until the allocation is released.
 func TestScaleDownDrainsRelayWithAnActiveAllocation(t *testing.T) {
 	const name = "e2e-drain"
@@ -373,18 +374,18 @@ func TestScaleDownDrainsRelayWithAnActiveAllocation(t *testing.T) {
 	doomedAddress, doomedPort := relayListenerHostPort(t, &doomed)
 	doomedRange := relay.PortRange{Start: doomed.PortRange.Start, End: doomed.PortRange.End}
 
-	// A client is using the relay that is about to be removed.
+	// A client is using the relay that the scale-down is about to drain.
 	release := holdAllocation(t, doomedAddress, doomedPort)
 	allocated := probeRelay(t, doomedAddress, doomedPort, doomedRange)
 	if allocated.Succeeded {
 		// The probe allocated a port as well. It releases that port when it
 		// returns, so the allocation count comes back down.
-		t.Log("probe allocated on the doomed relay; the held allocation is what matters")
+		t.Log("probe allocated on the relay that scale-down will drain; the held allocation is what matters")
 	}
 
 	scale(ctx, t, name, 1)
 
-	waitFor(ctx, t, "the drained relay to leave turnURIs", 2*time.Minute, func(ctx context.Context) (bool, error) {
+	waitFor(ctx, t, "the draining relay to leave turnURIs", 2*time.Minute, func(ctx context.Context) (bool, error) {
 		current := pool(ctx, t, name)
 		for _, uri := range current.Status.TurnURIs {
 			if strings.Contains(uri, doomedAddress) {
@@ -418,8 +419,9 @@ func TestScaleDownDrainsRelayWithAnActiveAllocation(t *testing.T) {
 	}
 }
 
-// TestProbeCLIFromTheHost covers the CLI an operator runs: the same check the
-// controller runs, from outside the cluster, with JSON that a script can parse.
+// TestProbeCLIFromTheHost covers the CLI a cluster operator runs: the same
+// check the controller runs, from outside the cluster, with JSON that a script
+// can parse.
 func TestProbeCLIFromTheHost(t *testing.T) {
 	const name = "e2e-probe-cli"
 
@@ -464,9 +466,9 @@ func TestProbeCLIFromTheHost(t *testing.T) {
 			result.RelayedPort, relayStatus.PortRange.Start, relayStatus.PortRange.End)
 	}
 	// LatencyMillis is truncated to whole milliseconds, so a relay on the same
-	// host as the probe legitimately reports 0 and asserting more than that
-	// would fail whenever the allocation is quick. What is worth checking is
-	// that the probe did not claim more time than its own process took.
+	// host as the probe legitimately reports 0. Asserting more than that would
+	// fail whenever the allocation is quick. The test checks only that the probe
+	// did not claim more time than its own process took.
 	if result.LatencyMillis > elapsed.Milliseconds() {
 		t.Errorf("probe reported latency %dms, more than the %dms the turnfleet-probe process took",
 			result.LatencyMillis, elapsed.Milliseconds())
@@ -630,10 +632,10 @@ func holdAllocation(t *testing.T, address string, port int32) func() {
 // secure by default: `-metrics-secure` defaults to true in the manager.
 // config/manager sets nothing, and the chart only emits `--metrics-secure=false`
 // when `metrics.secure` is false. A secure endpoint cannot be read through the
-// proxy at all, because the metrics server authenticates its caller while the
-// proxy forwards no credential. Assuming `http:` is what turned a suite pointed
-// at a chart install into `Error from server (BadRequest): the server rejected
-// our request for an unknown reason`, with nothing naming the cause
+// proxy, because the metrics server authenticates its caller while the
+// proxy forwards no credential. Assuming `http:` made a suite pointed at a
+// chart install fail with `Error from server (BadRequest): the server rejected
+// our request for an unknown reason`. Nothing in that error named the cause
 // (REPORT.md §4 row 18).
 func controllerMetrics(ctx context.Context, t *testing.T) string {
 	t.Helper()

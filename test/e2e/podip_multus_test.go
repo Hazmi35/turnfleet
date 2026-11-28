@@ -27,33 +27,35 @@ import (
 )
 
 // multusReachTimeout bounds the wait for the relay to answer from the host once
-// the pool reports it ready: the controller probes from inside the cluster, and
-// the host reaches the pod's secondary address through the node's bridge, which
-// has to learn the new interface first.
+// the pool reports it ready. The controller probes from inside the cluster. The
+// host reaches the pod's secondary address through the node's bridge, which has
+// to learn the new interface first.
 const multusReachTimeout = time.Minute
 
-// podIPMultusAttachment is the fixture's name (test/fixtures/podip-attachment.yaml).
+// podIPMultusAttachment is the fixture's name
+// (test/fixtures/podip-attachment.yaml).
 const podIPMultusAttachment = "podip-macvlan"
 
 // TestPodIPRelayOnAMultusAttachment covers the PodIP data path against a real
 // secondary interface. The relay node declares an address on the kind network,
-// and the pool names a Multus attachment (macvlan with static IPAM). The relay
-// pod holds that address on net1, while its default-network address stays
-// another one. The case shows three things:
+// and the pool names a Multus attachment (macvlan with static IP address
+// management, IPAM). The relay pod holds that address on net1 and keeps a
+// different address on the default network. The case shows three things:
 //
 //   - the relay advertises the attachment's address, in its status, in
 //     status.turnURIs and in the <pool>-turn-uris ConfigMap, and never the
 //     node's InternalIP;
 //   - the relay answers a real TURN Allocate, and its XOR-RELAYED-ADDRESS is
 //     the attachment's address;
-//   - both are observed from the test host, outside the cluster's network,
-//     with the probe CLI and the probe package, and not only from a pod. ADR 7
-//     says reachability is decided from there.
+//   - the case observes both from the test host with the probe CLI and the
+//     probe package, and not only from a pod. The host is outside the
+//     cluster's network, which is where ADR 7 says reachability is decided.
 //
-// What kind proves is the mechanism: the declared address reaches the pod
-// through the CNI's "ips" request and comes back through the network-status
-// read-back. It does not prove a cloud's IPAM (azure-ipam, SR-IOV), which this
-// attachment replaces with the static plugin.
+// What kind proves is the mechanism. The declared address reaches the pod
+// through the container network interface (CNI) "ips" request, and it comes
+// back through the network-status read-back. It does not prove a cloud's IPAM
+// (azure-ipam, single-root I/O virtualization), which this attachment replaces
+// with the static plugin.
 func TestPodIPRelayOnAMultusAttachment(t *testing.T) {
 	const name = "e2e-podip-multus"
 
@@ -77,7 +79,7 @@ func TestPodIPRelayOnAMultusAttachment(t *testing.T) {
 	requireMultus(ctx, t)
 
 	// Cleanups run last in, first out: the pool goes first, then the shim, the
-	// node's declaration and the attachment, so nothing is deleted under a pod
+	// node's declaration and the attachment. So nothing is deleted under a pod
 	// that still uses it.
 	applyFixture(t, "podip-attachment.yaml")
 	annotateNode(t, node, relay.PodAddressesAnnotation, plan.declaration)
@@ -119,7 +121,7 @@ func TestPodIPRelayOnAMultusAttachment(t *testing.T) {
 	host, port := relayListenerHostPort(t, &relayStatus)
 	portRange := relay.PortRange{Start: relayStatus.PortRange.Start, End: relayStatus.PortRange.End}
 
-	// The relay is read from outside the cluster: this process runs on the
+	// This process reads the relay from outside the cluster. It runs on the
 	// host, and the address is on the kind network, not behind a pod network.
 	var allocated probe.Result
 	waitFor(ctx, t, "the relay to answer a TURN Allocate from the host", multusReachTimeout, func(ctx context.Context) (bool, error) {
@@ -159,7 +161,7 @@ func TestPodIPRelayOnAMultusAttachment(t *testing.T) {
 	}
 
 	// The relay runs in the pod's network namespace, so the node's address
-	// does not answer on the listener port: advertising it would be the
+	// does not answer on the listener port. Advertising it would be the
 	// failure this mode exists to remove.
 	username, password := probe.Credentials(sharedSecret, probe.DefaultUser, probe.DefaultCredentialTTL, time.Now())
 	onNode := probe.Allocate(ctx, &probe.Config{
@@ -175,8 +177,8 @@ func TestPodIPRelayOnAMultusAttachment(t *testing.T) {
 
 // requireAttachmentAddressAdvertised checks every place the pool publishes the
 // relay: the relay's status, the pool's turnURIs and the URI ConfigMap the
-// credential issuer reads. Each carries the attachment's address and none the
-// node's InternalIP.
+// credential issuer reads. Each carries the attachment's address, and none
+// carries the node's InternalIP.
 func requireAttachmentAddressAdvertised(ctx context.Context, t *testing.T, poolName string, status *turnfleetv1alpha1.RelayStatus, attachmentAddress, nodeAddress string) {
 	t.Helper()
 
@@ -254,10 +256,10 @@ func nodeInternalIPv4(ctx context.Context, t *testing.T, nodeName string) string
 	return ""
 }
 
-// attachmentPlan is what the case reserves on the kind network: the address
-// the relay pod holds on its attachment, the address of the node's own macvlan
-// shim (see attachMacvlanShim), and the node's declaration of the first
-// address, with the network's prefix length.
+// attachmentPlan is what the case reserves on the kind network. It holds the
+// address the relay pod has on its attachment and the address of the node's own
+// macvlan shim (see attachMacvlanShim). It also holds the node's declaration of
+// the first address, with the network's prefix length.
 type attachmentPlan struct {
 	address     string
 	shimAddress string
@@ -265,14 +267,14 @@ type attachmentPlan struct {
 }
 
 // planAttachment picks the addresses the case needs on the network the host
-// reaches the node through, because the kind subnet differs between hosts
-// (Docker's is usually 172.18.0.0/16, Podman's 10.89.0.0/24).
+// reaches the node through. The kind subnet differs between hosts (Docker's is
+// usually 172.18.0.0/16, Podman's 10.89.0.0/24).
 //
-// The network is found from the host's own interface that holds an address in
-// the node's subnet (the bridge kind creates). The addresses are taken from
-// the top of that subnet, twenty and twenty-one below the broadcast address.
-// The container runtime's allocator hands out from the bottom, so it does not
-// reach them. They are checked against the host's own address and the node's.
+// It finds the network from the host's own interface that holds an address in
+// the node's subnet (the bridge kind creates). It takes the addresses from the
+// top of that subnet, 20 and 21 below the broadcast address. The container
+// runtime's allocator hands out from the bottom, so it does not reach them. It
+// checks them against the host's own address and the node's.
 // A non-empty reason says why the host cannot do this, which skips the case.
 func planAttachment(t *testing.T, nodeAddress string) (plan attachmentPlan, reason string) {
 	t.Helper()
@@ -311,13 +313,13 @@ func planAttachment(t *testing.T, nodeAddress string) (plan attachmentPlan, reas
 			declaration: fmt.Sprintf("%s/%d", address, ones),
 		}, ""
 	}
-	return attachmentPlan{}, fmt.Sprintf("none of the host's interfaces has an address in the network of node address %s, so the host has no route to a secondary address there", nodeAddress)
+	return attachmentPlan{}, fmt.Sprintf("the host has no route to a secondary address there: none of its interfaces has an address in the network of node address %s", nodeAddress)
 }
 
 // attachMacvlanShim lets the node reach the relay pod's macvlan address, and
 // removes the shim when the test finishes. A macvlan child and its parent
-// cannot talk to each other, so the controller, which may run on the relay's
-// node, could not probe the relay without it
+// cannot talk to each other. Without the shim, the controller could not probe
+// the relay when the controller runs on the relay's node
 // (test/fixtures/macvlan-shim.sh).
 func attachMacvlanShim(t *testing.T, node string, plan attachmentPlan) {
 	t.Helper()
@@ -353,8 +355,8 @@ func applyFixture(t *testing.T, file string) {
 	})
 }
 
-// dumpAttachmentState logs what explains a relay that never got its
-// secondary address: the attachment, the relay pods' events and Multus' own log.
+// dumpAttachmentState logs what explains a relay that never got its secondary
+// address: the attachment, the relay pods' events and Multus' own log.
 func dumpAttachmentState(t *testing.T, poolName string) {
 	t.Helper()
 
@@ -375,7 +377,7 @@ func dumpAttachmentState(t *testing.T, poolName string) {
 // and the error, for the callers that decide what a failure means.
 func kubectlOutput(ctx context.Context, args ...string) (string, error) {
 	full := append([]string{"--context", kubeContext}, args...)
-	//nolint:gosec // the suite execs the tools it documents; the arguments come from the tests, not from untrusted input.
+	//nolint:gosec // the arguments come from the tests, not from untrusted input.
 	output, err := exec.CommandContext(ctx, "kubectl", full...).CombinedOutput()
 	return string(output), err
 }

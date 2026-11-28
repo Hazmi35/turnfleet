@@ -27,37 +27,38 @@ import (
 )
 
 // natReachTimeout bounds the wait for the relay to answer on its advertised
-// address once the pool reports it ready: the host's translation and the
-// bridge's neighbour entries have to settle.
+// address once the pool reports it ready. The host's translation and the
+// bridge's neighbour entries have to settle first.
 const natReachTimeout = time.Minute
 
 // natAdvertisedAddress is the public address of the case. It is a documentation
-// address (RFC 5737) outside the kind network that no other case uses, and no
+// address (RFC 5737) outside the kind network, and no other case uses it. No
 // kind node holds it: the host translates it (test/fixtures/nat-standin.sh).
 const natAdvertisedAddress = "203.0.113.120"
 
 // TestExternalIPPoolBindAddress covers an ExternalIPPool entry that declares the
-// local address a relay binds apart from the public address it advertises, the
-// shape of an Elastic IP: the node holds a private address and the network
-// translates a public one to it.
+// local address a relay binds apart from the public address it advertises. This
+// is the shape of an Elastic IP: the node holds a private address, and the
+// network translates a public address to it.
 //
 // The node holds the private address, a secondary one attached to a kind node.
 // The host stands in for the cloud's NAT with a 1:1 translation of the public
 // address to it (test/fixtures/nat-standin.sh). No node holds the public
-// address, so a relay that bound it, as an entry without bindAddress does,
-// could not start. The case shows:
+// address. An entry without bindAddress makes its relay bind the public
+// address, and that relay could not start. The case shows:
 //
 //   - the relay binds the private address, which the pod's annotation and the
 //     rendered configuration record. It advertises the public address in its
 //     status, in status.turnURIs and in the <pool>-turn-uris ConfigMap;
-//   - a real TURN Allocate from the host, which is outside the cluster's
-//     network, to the public address gets the public address back in
-//     XOR-RELAYED-ADDRESS. The case checks this through the probe package and
-//     through the turnfleet-probe CLI.
+//   - a real TURN Allocate from the host to the public address gets the public
+//     address back in XOR-RELAYED-ADDRESS. The host is outside the cluster's
+//     network. The case checks this through the probe package and through the
+//     turnfleet-probe CLI.
 //
 // What kind proves is the mechanism: coturn's `external-ip=public/private`
 // mapping and the controller's handling of the pair. It does not prove a cloud's
-// NAT, nor attaching the address to the instance, which stays the operator's.
+// NAT or the attachment of the address to the instance. Both stay the cluster
+// operator's job.
 func TestExternalIPPoolBindAddress(t *testing.T) {
 	const name = "e2e-pool-nat"
 
@@ -72,7 +73,7 @@ func TestExternalIPPoolBindAddress(t *testing.T) {
 	bridge, reason := natStandInBridge(nodeAddress)
 	if reason != "" {
 		// Without the host's translation the check that matters (ADR 7, from
-		// outside the cluster's network) cannot run, and asserting the
+		// outside the cluster's network) cannot run. Asserting the
 		// configuration alone would claim more than this host can show.
 		t.Skipf("the NAT stand-in cannot run on this host: %s", reason)
 	}
@@ -80,7 +81,7 @@ func TestExternalIPPoolBindAddress(t *testing.T) {
 	advertised := natAdvertisedAddress
 
 	// Cleanups run last in, first out: the pool goes first, then the
-	// translation and the node's address, so nothing is removed under a relay
+	// translation and the node's address. So nothing is removed under a relay
 	// that still uses it.
 	attachSecondaryAddress(t, node, private)
 	attachNATStandIn(t, advertised, private, bridge)
@@ -169,8 +170,8 @@ func TestExternalIPPoolBindAddress(t *testing.T) {
 
 // requireNATAddressesPublished checks every place the pool publishes the
 // relay: the relay's status, the pool's turnURIs and the URI ConfigMap the
-// credential issuer reads. Each carries the advertised address and none the
-// private one a client could not reach.
+// credential issuer reads. Each carries the advertised address, and none
+// carries the private address, which a client could not reach.
 func requireNATAddressesPublished(ctx context.Context, t *testing.T, poolName string, status *turnfleetv1alpha1.RelayStatus, advertised, private string) {
 	t.Helper()
 
@@ -203,10 +204,10 @@ func requireNATAddressesPublished(ctx context.Context, t *testing.T, poolName st
 }
 
 // requireRelayBindsPrivateAddress checks what the controller decided for the
-// relay: its pod records the private address as the bind address and has no
-// init container (an entry declares its bind address, so the node is not asked,
-// ADR 23), and its configuration binds the private address and maps the
-// advertised one to it.
+// relay. Its pod records the private address as the bind address. The pod has
+// no init container, because an entry declares its bind address and so the node
+// is not asked (ADR 23). The relay's configuration binds the private address
+// and maps the advertised one to it.
 func requireRelayBindsPrivateAddress(ctx context.Context, t *testing.T, poolName, advertised, private string) {
 	t.Helper()
 
@@ -254,10 +255,10 @@ func redactSecret(config string) string {
 	return strings.Join(kept, "\n")
 }
 
-// natStandInBridge finds the host interface the kind network hangs off, the
-// bridge the host's translation routes the advertised address through. A
-// non-empty reason says why the host cannot run the stand-in, which skips the
-// case: iptables and a passwordless sudo are what the translation needs, and
+// natStandInBridge finds the host interface the kind network is attached to,
+// which is the bridge the host's translation routes the advertised address
+// through. A non-empty reason says why the host cannot run the stand-in, which
+// skips the case. The translation needs iptables and a passwordless sudo, and
 // the GitHub-hosted runners have both.
 func natStandInBridge(nodeAddress string) (bridge, reason string) {
 	if _, err := exec.LookPath("iptables"); err != nil {
@@ -268,7 +269,7 @@ func natStandInBridge(nodeAddress string) (bridge, reason string) {
 			return "", "the suite does not run as root and sudo is not installed"
 		}
 		if err := exec.CommandContext(context.Background(), "sudo", "-n", "true").Run(); err != nil {
-			return "", "the suite does not run as root and sudo asks for a password"
+			return "", "the suite does not run as root and sudo requires a password"
 		}
 	}
 
