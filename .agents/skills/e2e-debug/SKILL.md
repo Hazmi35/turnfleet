@@ -18,8 +18,8 @@ kubectl --context kind-turnfleet -n <ns> get turnpool <pool> -o yaml
 
 Read `status.relays[]`: `ready`, `draining`, `relayAddress`, `portRange`,
 `portsInUse`/`portsTotal`, and `lastProbe.{succeeded,message}`. A relay that is
-`ready: false` with a probe message is a *data plane* problem. A relay that is
-missing from `status.relays` is a *planner* problem. `kubectl --context
+`ready: false` with a probe message is a data plane problem. A relay that is
+missing from `status.relays` is a planner problem. `kubectl --context
 kind-turnfleet describe turnpool <pool>` shows the conditions:
 `Ready`, `ProbeSucceeded`, `CapacityPressure`, `AddressConflict`, `Degraded`.
 
@@ -45,8 +45,8 @@ kubectl --context kind-turnfleet -n <ns> exec <relay-pod> -- \
   curl -s localhost:9641/metrics | grep turn_total_allocations
 ```
 
-A relay that started but cannot bind its range logs a bind error and exits:
-that means another process on the node already owns those ports (see the
+A relay that started but cannot bind its range logs a bind error and exits.
+That means another process on the node already owns those ports (see the
 partitioning rules in `docs/adr/0001-addressing-modes.md`).
 
 ## 4. Probe by hand
@@ -68,9 +68,9 @@ address to test the external path.
 ## 5. Saturation
 
 `turnfleet_allocation_failures_total{code="508"}` going up, with
-`CapacityPressure` true, means the relay's range is genuinely exhausted and the
-other relays are still serving. To reproduce it, allocate in a loop from a pion
-client until the relay answers 508. The e2e saturation case does exactly this.
+`CapacityPressure` true, means the relay's range is exhausted and the other
+relays are still serving. To reproduce it, allocate in a loop from a pion
+client until the relay answers 508. The e2e saturation case does this.
 
 Never widen a range or restart a relay to make a symptom disappear without
 naming the cause. That is how the capacity illusion comes back.

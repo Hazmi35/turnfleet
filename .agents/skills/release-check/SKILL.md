@@ -6,7 +6,7 @@ description: What must be true before tagging a Turnfleet release. Use when prep
 # Release check
 
 Do not create the release until every line below is true. Report the command
-output as evidence for each one. "looks fine" is not evidence.
+output as evidence for each one. "Looks fine" is not evidence.
 
 ## Required
 
@@ -21,24 +21,24 @@ output as evidence for each one. "looks fine" is not evidence.
    helm-verify` does not exercise that: it lints and compares renders, and
    installs nothing.
 4. **`charts/turnfleet`'s `version` and `appVersion` are the release version**,
-   on the commit being released: `version` is the chart's semver (`X.Y.Z`) and
+   on the commit being released: `version` is the chart's semver (`X.Y.Z`).
    `appVersion` is the image tag the chart installs by default (`X.Y.Z`, the
    number beside the git tag's `vX.Y.Z`). They are the same number on purpose.
-   Bumping either after the release leaves it carrying the previous one. The
-   Release workflow checks both against the release tag before it publishes the
-   chart. A bump missed here therefore fails the release, instead of publishing
-   a chart the release does not carry.
+   Bumping either after the release leaves the release carrying the previous
+   version. The Release workflow checks both against the release tag before it
+   publishes the chart. A bump missed here therefore fails the release,
+   instead of publishing a chart the release does not carry.
 5. **Version pins agree**: each pin's copies in `go.mod`, `tools/go.mod`, the
    `Makefile`, `.custom-gcl.yml`, the Dockerfiles and the workflows hold the same
-   value. The held modules, vulnerability floors and the held cosign pin
-   described in `docs/versions.md` still describe what is in the tree. Diff them.
+   value. The held modules, vulnerability floors and held cosign pin that
+   `docs/versions.md` describes still match what is in the tree. Diff them.
 6. **`docs/api.md` and the CRDs** are regenerated from the tagged commit
    (`make verify` is the check).
 7. **The docs reflect reality**: `docs/architecture.md` and
-   `docs/capacity-model.md` describe what the tree actually does,
-   `docs/limitations.md` lists what it does not, and no document claims a
-   feature that is not implemented. Anything that changed behaviour in this
-   release is described by the document that owns it.
+   `docs/capacity-model.md` describe what the tree does. `docs/limitations.md`
+   lists what it does not do. No document claims a feature that is not
+   implemented. Anything that changed behaviour in this release is described
+   by the document that owns it.
 8. **Images build for both architectures** (`make docker-buildx` locally or the
    `image.yaml` workflow on `main`), and both carry
    `org.opencontainers.image.licenses=AGPL-3.0-only` and
@@ -50,9 +50,9 @@ output as evidence for each one. "looks fine" is not evidence.
     released (`gh release create vX.Y.Z --title "Turnfleet vX.Y.Z" --notes …`),
     which is also what creates the tag. `image.yaml` then builds and pushes both
     images for that tag. `release.yaml` waits for their digests and signs them
-    keyless. It attaches the SPDX SBOM and the SLSA provenance, publishes the
-    chart to `oci://ghcr.io/hazmi35/turnfleet-chart/turnfleet` at the release's
-    version, signs it at its own digest, and writes the release body
+    keyless. It attaches the SPDX SBOM and the SLSA provenance. It publishes
+    the chart to `oci://ghcr.io/hazmi35/turnfleet-chart/turnfleet` at the
+    release's version, signs it at its own digest and writes the release body
     (ADR 16, ADR 17). A tag push with no release publishes nothing. Release
     notes may claim the chart: it ships in this tree, and
     `make test-e2e-chart` proves it installs.
@@ -64,17 +64,17 @@ output as evidence for each one. "looks fine" is not evidence.
 * Watch the Release workflow for the tag. It waits for the Image workflow to
   publish `ghcr.io/hazmi35/turnfleet-{controller,probe}:<tag>`. It then signs
   both index digests keyless and attaches an SPDX SBOM and SLSA provenance to
-  each. It publishes and signs the chart at the digest its own push reported,
-  verifies all of it with the identity it records, and writes the release body
-  from the digests and the commands. It fails with an error in four cases:
-  - the digests never appear (look at the Image run for the tag);
-  - the tag resolves to an image built from another commit (the check reads
-    `org.opencontainers.image.revision` against the tagged commit, so a tag
-    still carrying a previous release's build fails the run instead of being
-    signed);
-  - the chart's `version` or `appVersion` is not the release version (nothing
-    is pushed in that case);
-  - one of its own verifications fails.
+  each. It publishes and signs the chart at the digest its own push reported.
+  It verifies all of it with the identity it records and writes the release
+  body from the digests and the commands. It fails with an error in four cases:
+  - The digests never appear (look at the Image run for the tag).
+  - The tag resolves to an image built from another commit. The check reads
+    `org.opencontainers.image.revision` against the tagged commit. A tag still
+    carrying a previous release's build therefore fails the run instead of
+    being signed.
+  - The chart's `version` or `appVersion` is not the release version. Nothing
+    is pushed in that case.
+  - One of its own verifications fails.
 * Check what it published rather than trusting it. The release notes carry the
   digests, the certificate identity and the exact commands. `identity` is
   `https://github.com/Hazmi35/turnfleet/.github/workflows/release.yaml@refs/tags/<tag>`:

@@ -21,7 +21,7 @@ does not change capacity accounting is not a new mode.
      is a capacity bug the e2e suite will not catch.
    - Capacity honesty: if the mode shares one IP between relays, the plan
      must say so (`portsTotal` sums to one IP's port space, not more).
-3. **Implement `internal/relay.Renderer`** for the mode: listening address,
+3. **Implement `internal/relay.Renderer`** for the mode: bind address,
    relay address, `-E`/`-X` mapping, port range, listeners, realm, secret,
    denied peers. Every coturn flag must already appear in
    `internal/relay/testdata/coturn-4.18.0-r0-help.txt`. Before adding a flag,
@@ -33,11 +33,11 @@ does not change capacity accounting is not a new mode.
 5. **Webhook validation** for mode-specific config in
    `internal/webhook/v1alpha1/turnpool_webhook.go`: required fields present,
    forbidden fields absent, ranges partitioned without overlap.
-6. **An e2e case** in `test/e2e/` that proves the mode with real relays: the
+6. **An e2e case** in `test/e2e/` proves three things with real relays. The
    advertised address is the expected one, the ranges are disjoint, and each
    relay answers a real TURN `Allocate`. Fixtures go in `test/fixtures/`.
 7. **An ADR** `docs/adr/NNNN-addressing-mode-<name>.md`: what the mode is for,
-   what it costs, what capacity it actually adds (often none), and what it
+   what it costs, what capacity it adds (often none), and what it
    forbids. Update the modes table in `docs/adr/0001-addressing-modes.md` and
    `docs/capacity-model.md` in the same change.
 8. **Prove it**: `make ci` then `make test-e2e`.
