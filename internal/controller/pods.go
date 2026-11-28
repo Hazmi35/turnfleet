@@ -38,7 +38,7 @@ import (
 //   - the pod fields the configuration does not carry.
 //
 // Changing the image, the resources or the placement therefore rolls the relay
-// just like changing the config does.
+// as changing the config does.
 func relayHash(pool *turnfleetv1alpha1.TURNPool, state *relayState, tlsSecretHash string) (string, error) {
 	projection := struct {
 		Config    string
@@ -52,7 +52,7 @@ func relayHash(pool *turnfleetv1alpha1.TURNPool, state *relayState, tlsSecretHas
 		// bytes it reads are identical. Moving the configuration therefore
 		// rolls every fleet once, under drain (ADR 20).
 		ConfigSource string
-		// omitempty matters: a pool without a TLS listener hashes exactly as it
+		// omitempty matters: a pool without a TLS listener hashes as it
 		// did before this field existed. Upgrading the controller therefore
 		// does not roll a fleet that never had a certificate to rotate.
 		TLSSecret string `json:"TLSSecret,omitempty"`
@@ -60,7 +60,7 @@ func relayHash(pool *turnfleetv1alpha1.TURNPool, state *relayState, tlsSecretHas
 		// with (relayinit.Version). It is not the helper's image. The image
 		// changes with every controller release. A release must not roll
 		// every relay on a two-address node. omitempty matters for the same
-		// reason as above: a relay without an init container hashes exactly as
+		// reason as above: a relay without an init container hashes as
 		// it did before this field existed.
 		Decision string `json:",omitempty"`
 	}{
@@ -103,7 +103,8 @@ func (s *relayState) configFiles() map[string]string {
 }
 
 // hashedConfig is the text the relay's configuration hash covers: the
-// configuration, or both candidates, because a change to either rolls the relay.
+// configuration, or both candidates, because a change to either rolls the
+// relay.
 func (s *relayState) hashedConfig() string {
 	if s.candidates == nil {
 		return s.config
@@ -118,7 +119,7 @@ func (s *relayState) hashedConfig() string {
 //
 // A Secret and not a ConfigMap because the rendered configuration embeds the
 // shared HMAC secret. As a ConfigMap, it would let anything allowed to read
-// ConfigMaps in the namespace mint credentials for the pool's relays (ADR 20).
+// ConfigMaps in the namespace issue credentials for the pool's relays (ADR 20).
 func (r *TURNPoolReconciler) reconcileRelayConfig(ctx context.Context, pool *turnfleetv1alpha1.TURNPool, states []*relayState) error {
 	data := make(map[string][]byte, len(states))
 	for _, state := range states {
@@ -190,7 +191,7 @@ func (r *TURNPoolReconciler) deleteSupersededConfigMap(ctx context.Context, pool
 // A pod is never deleted before its drain was recorded. A rollout or a
 // scale-down removes one relay's capacity from service at a time. The point of
 // draining is that a client's allocation keeps working, and removing several
-// relays at once would trade that away for speed.
+// relays at once would give that up for speed.
 //
 // The returned bool reports whether a drain is in flight, so the caller can
 // come back quickly instead of waiting a whole probe interval.
@@ -219,8 +220,8 @@ func (r *TURNPoolReconciler) reconcilePods(ctx context.Context, pool *turnfleetv
 	}
 
 	// Delete the pods whose drain an earlier pass recorded and that have
-	// finished draining. A pod that is already going is left to go: its drain
-	// is over and there is nothing to delete.
+	// finished draining. A pod that is already being deleted is left alone: its
+	// drain is over and there is nothing to delete.
 	for _, state := range states {
 		if state.pod == nil || !state.drainRecorded || !drainRequired(state) {
 			continue
@@ -334,8 +335,8 @@ func drainRequired(state *relayState) bool {
 	}
 	if state.addressChanged {
 		// The pod holds another address than the relay was planned with, so it
-		// serves an address no client was told about. It goes, and the replace
-		// starts from the declared address again (ADR 6).
+		// serves an address no client was told about. It goes, and its
+		// replacement starts from the planned address again (ADR 6).
 		return true
 	}
 	return state.pod.Annotations[ConfigHashAnnotation] != state.hash
@@ -367,9 +368,9 @@ func (r *TURNPoolReconciler) startDrain(ctx context.Context, pool *turnfleetv1al
 	if state.addressChanged {
 		// A relay that came up on another address is not the relay clients were
 		// given, so it drains instead of advertising it. The event names both
-		// addresses. Without it an operator only sees a relay that never
-		// settles. The cause is a declaration (or a CNI) that does not deliver
-		// the declared address.
+		// addresses. Without it an operator only sees a relay that drains
+		// again and again. The cause is a declaration (or a CNI) that does not
+		// deliver the declared address.
 		r.Recorder.Eventf(pool, nil, corev1.EventTypeWarning, "RelayAddressChanged", "Drain",
 			"relay %s holds address %s but was planned on %s: it is draining rather than advertising an address its clients were not given",
 			state.relay.Name, state.observedAddress, state.relay.Address)
@@ -636,7 +637,7 @@ func relayContainer(pool *turnfleetv1alpha1.TURNPool, state *relayState) corev1.
 		Image:           pool.Spec.Dataplane.Image,
 		ImagePullPolicy: relayImagePullPolicy,
 		// Setting the command bypasses the image's entrypoint shell script,
-		// which evaluates its arguments before exec'ing the server.
+		// which evaluates its arguments before it execs the relay process.
 		Command: []string{turnserverPath},
 		Args:    []string{"-c", relay.ConfigPath},
 		Ports:   containerPorts(pool, &state.relay),
@@ -679,16 +680,17 @@ func relayContainer(pool *turnfleetv1alpha1.TURNPool, state *relayState) corev1.
 	}
 
 	// A tcp readiness probe only makes sense when the pool serves TCP. A pool
-	// with only a UDP listener is checked by the controller's own TURN Allocate
-	// probe instead. That is the honest check: an open UDP port proves nothing.
+	// with only a UDP listener is checked by the controller's own TURN
+	// Allocate probe instead. That probe tests what a client needs: an open UDP
+	// port proves nothing.
 	if port := tcpReadinessPort(pool.Spec.Listeners, state.relay.ListenerPortOffset); port != 0 {
 		container.ReadinessProbe = &corev1.Probe{
 			ProbeHandler: corev1.ProbeHandler{TCPSocket: &corev1.TCPSocketAction{
 				Port: intstr.FromInt32(port),
-				// The listener binds the relay's own address. That is not the
-				// pod IP when the pod is hostNetwork on a dual-stack node or the
-				// relay advertises a NATed address. Probing the pod IP would
-				// report a healthy relay as unready, forever. A relay that
+				// The listener binds the relay's own address. That is not
+				// the pod IP when the pod is hostNetwork on a dual-stack node
+				// or the relay advertises a NATed address. Probing the pod IP
+				// would report a healthy relay as unready, forever. A relay that
 				// decides its bind address on the node listens on loopback too.
 				// It is probed there, because the probe is fixed before the
 				// decision.
@@ -739,8 +741,8 @@ func protocolFor(protocol turnfleetv1alpha1.ListenerProtocol) corev1.Protocol {
 	}
 }
 
-// tcpReadinessPort is the port a TCP readiness probe can use, or 0 when the pool
-// serves no TCP transport at all.
+// tcpReadinessPort is the port a TCP readiness probe can use, or 0 when the
+// pool serves no TCP transport at all.
 func tcpReadinessPort(listeners []turnfleetv1alpha1.ListenerSpec, portOffset int32) int32 {
 	var tlsPort int32
 	for _, listener := range listeners {

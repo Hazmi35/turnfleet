@@ -26,8 +26,8 @@ import (
 //
 // The shipped runner (config/vantage) runs every five minutes, so this is
 // three missed passes. That is long enough that one slow or failed pass does
-// not flip the condition. It is short enough that a runner that stopped hours
-// ago cannot leave "reachable" standing. A runner on a different schedule
+// not change the condition. It is short enough that a runner that stopped hours
+// ago cannot keep the condition at reachable. A runner on a different schedule
 // makes this constant part of what has to change with it.
 const VantageResultMaxAge = 15 * time.Minute
 
@@ -80,8 +80,8 @@ func (r *TURNPoolReconciler) observeVantage(ctx context.Context, pool *turnfleet
 	}
 	if err != nil {
 		// An unreadable payload is data, not a failure to retry. Reconciling
-		// again does not make the object readable. The condition says exactly
-		// what is wrong with it.
+		// again does not make the object readable. The condition says what is
+		// wrong with it.
 		//nolint:nilerr // the parse error is carried in the observation.
 		return vantageObservation{problem: err.Error()}, nil
 	}
@@ -108,7 +108,7 @@ func (r *TURNPoolReconciler) deleteVantageResult(ctx context.Context, pool *turn
 // The condition is computed from the published payload alone. Nothing the
 // controller observes in-cluster takes part in it. That keeps a passing
 // in-cluster probe from clearing a failing observation: a pool whose relays
-// answer inside the cluster and nowhere else reports exactly that.
+// answer inside the cluster and nowhere else reports that.
 func writeVantageCondition(status *turnfleetv1alpha1.TURNPoolStatus, inputs *statusInputs) []string {
 	observation := inputs.vantage
 	conditionStatus, reason, message := vantageCondition(observation, inputs.now)
@@ -144,7 +144,7 @@ func vantageCondition(observation vantageObservation, now time.Time) (conditionS
 	}
 	if age := now.Sub(payload.ObservedAt); age > VantageResultMaxAge {
 		return metav1.ConditionUnknown, reasonVantageResultStale,
-			fmt.Sprintf("the latest vantage result was observed at %s, %s ago, which is older than %s",
+			fmt.Sprintf("the latest vantage result was observed at %s, %s ago, which is older than %s: no vantage runner has published since",
 				payload.ObservedAt.UTC().Format(time.RFC3339), age.Round(time.Second), VantageResultMaxAge)
 	}
 	if len(payload.Results) == 0 {

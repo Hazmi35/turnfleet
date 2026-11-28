@@ -76,7 +76,7 @@ const (
 	// reconcile.
 	DrainStartedAtAnnotation = "turnfleet.hzmi.dev/drain-started-at"
 
-	// DrainingLabel marks a relay pod that is on its way out.
+	// DrainingLabel marks a relay pod whose relay is draining.
 	DrainingLabel = "turnfleet.hzmi.dev/draining"
 
 	// FinalizerName guards pool deletion until every relay has drained.
@@ -127,7 +127,7 @@ const (
 	// address. Its termination message is the address it chose.
 	relayInitContainerName = "relay-init"
 
-	// tlsMountPath is where a tls listener's Secret is mounted.
+	// tlsMountPath is where a TLS listener's Secret is mounted.
 	tlsMountPath = "/etc/turnfleet/tls"
 
 	// tmpMountPath is a writable scratch directory, because the relay container

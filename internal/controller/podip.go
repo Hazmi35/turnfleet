@@ -16,9 +16,11 @@ import (
 )
 
 // PodIP mode is the one mode whose relay address is held by the pod rather
-// than by the node. Three things about it live here. The cluster operator
-// declares the address, the pod is asked for it, and the controller reads back
-// what the pod actually got.
+// than by the node. Everything address-related about it lives here:
+//
+//   - how the cluster operator declares the address;
+//   - how the pod is asked for it;
+//   - how the controller reads back what the pod actually got.
 //
 // The address is declared on the relay node
 // (turnfleet.hzmi.dev/relay-pod-addresses). That makes the relay identity
@@ -39,9 +41,8 @@ type podIPAttachment struct {
 // podIPAttachmentRef parses the pool's attachment reference: "name" in the
 // pool's namespace, or "namespace/name". The zero value has no attachment and
 // binds the pod's own address on the default network. A reference that is
-// empty for any other reason is treated the same way by
-// relay.PodIPAttachmentParts, which is the guard. One example is a reference
-// stored without the schema ever seeing it.
+// empty for any other reason is treated the same way, for example one stored
+// without the schema ever seeing it. relay.PodIPAttachmentParts is the guard.
 func podIPAttachmentRef(pool *turnfleetv1alpha1.TURNPool) (podIPAttachment, bool) {
 	namespace, name, ok := relay.PodIPAttachmentParts(pool.Spec.Addressing.PodIP.AttachmentRef, pool.Namespace)
 	if !ok {
@@ -106,8 +107,8 @@ func defaultNetworkAddress(pod *corev1.Pod) (string, bool) {
 //
 // The second return value is false while the address is not observable yet.
 // That happens for a pod that is not scheduled, or whose CNI has not written
-// the network-status annotation. An unobservable address is not a mismatch, it
-// is a wait.
+// the network-status annotation. An unobservable address is not a mismatch:
+// it is a wait.
 func relayAddressOnPod(pool *turnfleetv1alpha1.TURNPool, pod *corev1.Pod) (string, bool) {
 	if attachment, ok := podIPAttachmentRef(pool); ok {
 		return attachmentAddress(pod, attachment)
@@ -215,7 +216,7 @@ func podIPNetworksAnnotation(poolNamespace string, attachment podIPAttachment, r
 }
 
 // multusAttachment is one element of Multus' network selection annotation, with
-// only the fields turnfleet sets.
+// only the fields the controller sets.
 type multusAttachment struct {
 	Name      string   `json:"name"`
 	Namespace string   `json:"namespace,omitempty"`

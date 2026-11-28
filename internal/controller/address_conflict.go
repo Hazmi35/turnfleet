@@ -23,7 +23,7 @@ import (
 
 // A relay identity is an address and the ports a relay owns on it. It is
 // unique across the cluster. Two relays holding the same ports on one address
-// fight over the same sockets, and both pools end up serving less than they
+// compete for the same sockets, and both pools end up serving less than they
 // report.
 //
 // The planner rejects that inside one pool, and the webhook rejects it before
@@ -112,7 +112,7 @@ func sharesAddress(held []heldRelay, addresses map[string]struct{}) bool {
 }
 
 // heldIdentities is the sorted set of identities a pool holds, so two status
-// versions can be compared for "did anything about the held identities change".
+// versions can be compared to tell whether a held identity changed.
 func heldIdentities(pool *turnfleetv1alpha1.TURNPool) []heldRelay {
 	held := heldRelays(pool)
 	slices.SortFunc(held, compareHeldRelays)

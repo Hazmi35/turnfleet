@@ -25,7 +25,7 @@ type relayState struct {
 	relay relay.Relay
 
 	// planned reports whether the relay is part of the desired set. A relay
-	// that is not planned is on its way out.
+	// that is not planned has to drain.
 	planned bool
 
 	// config is the rendered coturn configuration and hash is its digest. A

@@ -49,7 +49,7 @@ type probeRecord struct {
 	status turnfleetv1alpha1.ProbeStatus
 }
 
-// statusReason is the API's reason for a probe's reason. It is empty for a
+// statusReason maps a probe reason to the API's ProbeReason. It is empty for a
 // reason the controller's probe never ends at. That is why the switch names
 // every probe reason: the exhaustive linter fails a probe reason added without
 // a decision here.

@@ -171,7 +171,7 @@ func (r *TURNPoolReconciler) Reconcile(ctx context.Context, req ctrl.Request) (c
 	}
 	if secret == "" {
 		// Without the shared secret a relay would refuse every credential, so
-		// there is nothing sensible to converge: say so and retry.
+		// the pool cannot converge: say so and retry.
 		message := fmt.Sprintf("secret %s/%s has no key %q: relays cannot authenticate clients",
 			pool.Namespace, pool.Spec.Auth.SecretRef.Name, pool.Spec.Auth.SecretRef.Key)
 		r.Recorder.Eventf(pool, nil, corev1.EventTypeWarning, "AuthSecretMissing", "Validate", "%s", message)
@@ -527,7 +527,7 @@ func (r *TURNPoolReconciler) tlsSecretContentHash(ctx context.Context, pool *tur
 			// reports it: there is nothing to hash yet.
 			return "", nil
 		}
-		return "", fmt.Errorf("reading the tls secret %s/%s: %w", pool.Namespace, name, err)
+		return "", fmt.Errorf("reading the TLS secret %s/%s: %w", pool.Namespace, name, err)
 	}
 	return relay.ConfigHash(secretContent(secret)), nil
 }
