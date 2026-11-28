@@ -1,7 +1,7 @@
 # Known limitations
 
-What Turnfleet deliberately does not do, and the traps that follow from it. Each
-entry constrains something described in `docs/architecture.md` or
+What Turnfleet deliberately does not do, and the problems that follow from it.
+Each entry constrains something described in `docs/architecture.md` or
 `docs/capacity-model.md`; read those first.
 
 This file is not a backlog. Work that is planned but not scheduled lives in the
@@ -15,20 +15,22 @@ its statement and gains a pointer to the issue.
   `docs/adr/0012-cross-pool-address-conflict.md`). Nothing moves a relay to make
   room, because which pool loses its ports is a capacity decision.
   `relayPortRange` and addressing mode are immutable. Clearing the condition
-  therefore means removing a declared address (`ExternalIPPool`) or creating a
-  new pool. Such a pool is still admitted, because a single-object webhook
-  cannot see the other pool's addresses atomically.
+  therefore means removing an `ExternalIPPool` address or creating a new pool.
+  Such a pool is still admitted, because a single-object webhook cannot see the
+  other pool's addresses atomically.
 * **Secondary addresses must be attached already.** `ExternalIPPool` never
   attaches addresses to nodes, and never configures them. It binds what is
   there: `address`, or `bindAddress` when the public address is a 1:1 NAT
-  address the node does not hold. Four things stay the operator's job
+  address the node does not hold. Four things stay the cluster operator's job
   (`docs/adr/0024-externalippool-bind-address.md`):
   * attaching a cloud public address to an instance;
   * any interface the container network interface (CNI) does not manage;
   * the operating system's configuration of that interface and its routing;
   * the exemption of the address from the cluster's outbound NAT.
 
-  A cluster that does it for you is tracked in #89, #90, #91 and #92.
+  Having the controller associate those addresses on managed clusters is tracked
+  in #89, #90, #91 and #92. Those clusters are Amazon Elastic Kubernetes Service
+  (EKS), Google Kubernetes Engine (GKE) and Azure Kubernetes Service (AKS).
 * **Two pools can bind one local address.** The cross-pool conflict check
   compares advertised addresses. Any two relays from different pools that bind
   one local address are not reported, and they compete for the sockets on it.
@@ -56,15 +58,15 @@ its statement and gains a pointer to the issue.
   relay of its own. Nothing inside the cluster can see either constraint. A
   vantage runner placed in that network is the check.
 * **An attachment's IP address management (IPAM) is trusted, not verified.**
-  Turnfleet cannot tell in advance whether a NetworkAttachmentDefinition gives a
-  `PodIP` relay pod the same address every time. It reads the address back from
-  the pod and drains the relay when it differs (ADR 18). An unstable IPAM
-  therefore shows up as a drain loop after the fact.
+  The controller cannot tell in advance whether a NetworkAttachmentDefinition
+  gives a `PodIP` relay pod the same address every time. It reads the address
+  back from the pod and drains the relay when it differs (ADR 18). An unstable
+  IPAM therefore shows up as a drain loop, after the relay has already drained.
 * **Probes hold a port for their duration, and release it asynchronously.**
   Closing an allocation sends `Refresh` with lifetime zero and does not wait for
   the answer, so the port comes back a moment later. The saturation threshold
   therefore uses coturn's steady-state gauge rather than deltas. A relay with
-  exactly one free port can answer 508 to a probe while the previous probe's
+  one free port can answer 508 to a probe while the previous probe's
   release is in flight.
 * **coturn exposes no per-code allocation failure counters.** `code="508"` is
   counted from probe observations, not from coturn. A relay that is full but
@@ -97,7 +99,7 @@ its statement and gains a pointer to the issue.
   timings are `metav1.Duration` by design; see `.golangci.yml`.
 * **One Secret holds every relay's configuration per pool.** Each rendered
   config is ~1 KB, and a Secret is capped at 1 MiB like a ConfigMap (`base64`
-  costs a third on top). So `spec.replicas` is bounded at 256: a pool that needs
+  adds a third on top). So `spec.replicas` is bounded at 256: a pool that needs
   more relays needs more than one pool. Reading a relay's configuration needs
   `get` on Secrets in the pool's namespace. The controller needs `create` and
   `update` on Secrets there, because the rendered configuration embeds the
@@ -111,27 +113,26 @@ its statement and gains a pointer to the issue.
   `spec.addressing.family` set to `IPv6` or `DualStack` plans relays on a node's
   IPv6 address, and the controller neither creates nor routes it. The node has
   to have a globally reachable IPv6 address (or a declared one). A node without
-  one hosts no IPv6 relay, and the pool reports the replicas it could not place
+  one hosts no IPv6 relay, and the pool reports the relays it could not place
   instead of falling back to IPv4. Kind nodes cannot provide an IPv6 address, so
   the IPv6 data path is proven against the pinned coturn image rather than by
   `make test-e2e` (`docs/capacity-model.md`).
-* **`HostNetwork` needs a node address that clients can actually route to.** It
-  advertises the node's `ExternalIP`. It advertises the
+* **`HostNetwork` needs a node address that clients can route to.** It
+  advertises the node's `ExternalIP`. It advertises the address in the
   `turnfleet.hzmi.dev/relay-address` annotation instead when the node has no
-  `ExternalIP`, or when the `ExternalIP` is not the address clients should use.
-  When the node has an `InternalIP` and a different `ExternalIP`, the relay
-  binds one of them. It binds the `ExternalIP` if the node holds it on an
-  interface.
-  It binds the `InternalIP` if it does not (1:1 NAT, as on Amazon Elastic
-  Kubernetes Service with public nodes). The relay pod decides when it starts
+  `ExternalIP`. It does the same when the `ExternalIP` is not the address
+  clients should use. When the node has an `InternalIP` and a different
+  `ExternalIP`, the relay binds one of them. It binds the `ExternalIP` if the
+  node holds it on an interface. It binds the `InternalIP` if it does not (1:1
+  NAT, as on EKS with public nodes). The relay pod decides when it starts
   (`docs/adr/0023-relay-bind-decided-on-the-node.md`), and the node annotation
   `turnfleet.hzmi.dev/relay-bind` (`InternalIP` or `ExternalIP`) skips the
   decision. On a cluster where the nodes have no public address at all, this
-  mode is unusable. Azure Kubernetes Service with Cilium is the named example:
-  inbound traffic arrives only through a load balancer and outbound goes
-  through a NAT gateway. The relay would advertise the node's `InternalIP`, an
-  RFC 1918 address no peer can reach, while the allocation and the in-cluster
-  probe both look healthy. `PodIP` addressing is what closes that gap
+  mode is unusable. AKS with Cilium is the named example: inbound traffic
+  arrives only through a load balancer and outbound goes through a NAT gateway.
+  The relay would advertise the node's `InternalIP`, an RFC 1918 address no peer
+  can reach, while the allocation and the in-cluster probe both look healthy.
+  `PodIP` addressing is what closes that gap
   (`docs/adr/0018-addressing-mode-podip.md`).
 * **A relay on a node with two different addresses carries an init container.**
   It runs the controller's own image, so the node has to be able to pull it. The
@@ -143,13 +144,13 @@ its statement and gains a pointer to the issue.
   unless the node holds a pull credential or the image. Setting `relay-bind` on
   the node avoids the init container. The relay also listens on the loopback
   address of its family. Its readiness probe uses that address, because the
-  probe is fixed before the choice is made. A node that sets
+  probe is fixed before the decision is made. A node that sets
   `turnfleet.hzmi.dev/relay-bind` gets neither the init container nor the
   loopback listener. So does a node with one address per family. kind nodes
   cannot hold an `ExternalIP` the kubelet does not report. `make test-e2e`
-  therefore runs the path without the init container.
-  The choice itself is covered by unit and envtest tests and was run by hand
-  against the pinned coturn image.
+  therefore runs the path without the init container. The decision itself is
+  covered by unit and envtest tests and was run by hand against the pinned
+  coturn image.
 * **Upgrading restarts the relays on nodes with two different addresses.** A
   relay on a node whose `ExternalIP` and `InternalIP` differ, and that has no
   `turnfleet.hzmi.dev/relay-bind`, gains the init container and the loopback
@@ -178,23 +179,25 @@ its statement and gains a pointer to the issue.
   per-address ingress rules. The external vantage point is the check that it was
   done. A network whose inbound traffic arrives only through a load balancer is
   a hard blocker. The exception is a network where the pod addresses are
-  themselves reachable from the peers and permitted. The kind cluster that
-  `make kind-up` configures carries Multus and the reference CNI plugins
-  (macvlan and the static IPAM plugin). `make test-e2e` therefore runs the data
-  path of the mode. A relay on a macvlan attachment advertises the attachment's
-  address in its status, `turnURIs` and the URI ConfigMap. It answers a TURN
-  `Allocate` from the test host (`TestPodIPRelayOnAMultusAttachment`). The suite
-  also covers the failure case. A node declares an address the pod cannot hold,
-  and the relay is drained and never published
-  (`TestPodIPRelayWhoseDeclaredAddressThePodCannotHold`). What kind proves is
-  the mechanism, and not a cloud's IPAM. The attachment uses the static IPAM
-  plugin, which honours the address the pod asks for. `azure-ipam`, SR-IOV and
-  `whereabouts` are not exercised. Neither are the per-address ingress rules and
-  the routing a real cloud network adds. The case probes from the test host,
-  which sits on the same bridge as the nodes. It shows that the address reaches
-  the pod, and not that a peer behind a NAT or a firewall can reach it. The case
-  skips on a host that has no interface on the kind nodes' network, such as a
-  remote container engine. Its output gives the reason.
+  themselves reachable from the peers and permitted.
+* **kind proves the `PodIP` mechanism, not a cloud's network.** The kind
+  cluster that `make kind-up` configures carries Multus and the reference CNI
+  plugins (macvlan and the static IPAM plugin). `make test-e2e` therefore runs
+  the data path of the mode. A relay on a macvlan attachment advertises the
+  attachment's address in its status, `turnURIs` and the URI ConfigMap. It
+  answers a TURN `Allocate` from the test host
+  (`TestPodIPRelayOnAMultusAttachment`). The suite also covers the failure
+  case. A node declares an address the pod cannot hold, and the relay is
+  drained and never published
+  (`TestPodIPRelayWhoseDeclaredAddressThePodCannotHold`). The attachment uses
+  the static IPAM plugin, which honours the address the pod asks for.
+  `azure-ipam`, single-root I/O virtualization (SR-IOV) and `whereabouts` are
+  not exercised. Neither are the per-address ingress rules and the routing a
+  real cloud network adds. The case probes from the test host, which sits on
+  the same bridge as the nodes. It shows that the address reaches the pod, and
+  not that a peer behind a NAT or a firewall can reach it. The case skips on a
+  host that has no interface on the kind nodes' network, such as a remote
+  container engine. Its output gives the reason.
 * **A macvlan relay is unreachable from its own node.** The kernel does not pass
   traffic between a macvlan interface and its parent. A `PodIP` relay on a
   macvlan attachment therefore cannot be probed from a controller pod that runs

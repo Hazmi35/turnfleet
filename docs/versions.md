@@ -1,8 +1,8 @@
 # Pinned versions
 
 Every version this repository builds with, tests against, or deploys is pinned,
-and nothing is fetched at an unpinned version. The pins themselves live next to
-what they pin, so there is one copy of each number and no second table to drift:
+and nothing is fetched at an unpinned version. The pins live next to what they
+pin. There is one copy of each number and no second table to drift:
 
 * Go: the `go` directive and the `tool` directives in `go.mod` (repository
   tools) and `tools/go.mod` (the lint toolchain). The `GO_VERSION` env in the
@@ -40,8 +40,9 @@ manifests cannot express: which pins are deliberately held, and why (ADR 11).
 Two transitive dependencies are held at or above the versions that fix known
 vulnerabilities, because `make vuln` (govulncheck) fails on a reachable one.
 `google.golang.org/grpc` is held at `v1.83.2`. That version fixes GO-2026-6443,
-an xDS server panic on a request carrying neither `:authority` nor `Host`. It
-also fixes GO-2026-6348, heap exhaustion via HTTP/2 DATA frame fragmentation.
+an xDS (Envoy's discovery service API) server panic on a request carrying
+neither `:authority` nor `Host`. It also fixes GO-2026-6348, heap exhaustion via
+HTTP/2 DATA frame fragmentation.
 `go.opentelemetry.io/otel/*` is held at `v1.45.0` (GO-2026-6505, fixed in the
 OpenTelemetry Protocol (OTLP) trace exporter and SDK). Lowering either floor
 re-introduces a failing `make vuln` run.
@@ -50,7 +51,7 @@ Neither grpc advisory is reachable from this code today: `make vuln` lists them
 among the vulnerabilities in packages the build imports but does not call. The
 import path runs from controller-runtime's metrics filters through
 `k8s.io/apiserver`'s webhook token authenticator. It ends at the egress
-selector, which is a gRPC client. turnfleet serves no gRPC, so the xDS server
+selector, which is a gRPC client. Turnfleet serves no gRPC, so the xDS server
 panic has no path in. The floor stays current because the module is pinned here
 anyway and the fix is an upstream backport, not because the code is exploitable.
 
@@ -66,7 +67,8 @@ That is a deliberate change, not a Renovate bump.
 ## Container images
 
 Images are referenced as `tag@sha256:digest`, and the digest is the multi-arch
-index digest unless stated otherwise, so a build cannot pick up a re-pushed tag.
+index digest unless stated otherwise. A build therefore cannot pick up a
+re-pushed tag.
 
 `COTURN_IMAGE` also carries the tag alone, because the kind cluster is loaded
 with `docker save`, which cannot take an index digest. `COTURN_IMAGE_DIGEST` is
@@ -76,17 +78,18 @@ webhook and covered by the webhook envtest suite.
 
 A coturn bump is a Renovate pull request. `renovate.json` extracts the
 `COTURN_IMAGE`/`COTURN_IMAGE_DIGEST` pair as a single dependency, so the two can
-never move apart. `make load-coturn` also rejects a tag that does not resolve to
+never move apart. `make load-coturn` rejects a tag that does not resolve to
 the recorded digest. `renovate.json` also groups the example pool in
-`config/samples/` with that pair, so one pull request moves both. Two copies
-still move by hand. The webhook test fixtures need a syntactically valid digest
-rather than this one. `test/e2e`'s `defaultCoturnImage` is skipped by
-Renovate's default `ignorePaths` (`test/**`), though `make test-e2e` overrides
-it with the Makefile value anyway.
+`config/samples/` with that pair, so one pull request moves both. Two copies of
+the tag still move by hand. The webhook test fixtures pair it with a
+placeholder digest that is syntactically valid, not the real one.
+`test/e2e`'s `defaultCoturnImage` is skipped by Renovate's default
+`ignorePaths` (`test/**`), and `make test-e2e` overrides it with the Makefile
+value anyway.
 
 A coturn bump also re-captures
-`internal/relay/testdata/coturn-<version>-help.txt`,
-the flag list `TestRenderedFlagsExistInPinnedCoturn` holds the renderer to.
+`internal/relay/testdata/coturn-<version>-help.txt`, the flag list
+`TestRenderedFlagsExistInPinnedCoturn` holds the renderer to.
 
 Renovate maintains the other image pins in the `Makefile` the same way.
 `KIND_IMAGE`, `GO_IMAGE` and `RUNTIME_IMAGE` are each extracted as one
@@ -129,38 +132,39 @@ created, so an install without flags gets the released image.
 
 The kind cluster carries a secondary network so the e2e suite can run a `PodIP`
 relay on a Multus attachment (`TestPodIPRelayOnAMultusAttachment`, ADR 18).
-`make kind-up` installs both pins below into every cluster it is run against,
-new or old, so a local cluster and the CI cluster match. Both are Apache-2.0
-test tooling. Neither is shipped in an image, linked into a binary, or
-installed by the controller or the chart.
+`make kind-up` installs both pins in this section into every cluster it is run
+against, new or old. A local cluster and the CI cluster therefore match. Both
+are Apache-2.0 test tooling. Neither is shipped in an image, linked into a
+binary, or installed by the controller or the chart.
 
-* **Multus** (`k8snetworkplumbingwg/multus-cni`, thick plugin). `MULTUS_IMAGE` in
-  the `Makefile` is the daemon image by tag and digest
+* **Multus** (`k8snetworkplumbingwg/multus-cni`, thick plugin).
+  `MULTUS_IMAGE` in the `Makefile` is the daemon image by tag and digest
   (`v4.3.1-thick@sha256:…`). `test/fixtures/multus-daemonset-thick.yaml` is the
   manifest of the same release (`deployments/multus-daemonset-thick.yml` at
   `v4.3.1`), vendored unchanged: its sha256 is
-  `24fb29530b760d28126bba76bd91fac8fd74100b53d9fc65943c223e3a82be30`. It names
-  the moving `snapshot-thick` tag. `make kind-multus` replaces that tag with
-  `MULTUS_IMAGE` when it applies the file. The repository therefore never
-  carries an unpinned reference in a form that gets applied. Renovate moves the
-  image through a `docker` custom manager on the Makefile line. Tag and digest
-  are one dependency, and `-thick` keeps it on the thick variant. It cannot move
-  the vendored file. A Multus pull request therefore has to re-vendor the
-  manifest from the new tag and update the checksum above by hand. The rule in
-  `renovate.json` puts that in the pull request body.
+  `24fb29530b760d28126bba76bd91fac8fd74100b53d9fc65943c223e3a82be30`. The
+  manifest names the moving `snapshot-thick` tag. `make kind-multus` replaces
+  that tag with `MULTUS_IMAGE` when it applies the file. The repository
+  therefore never carries an unpinned reference in a form that gets applied.
+  Renovate moves the image through a `docker` custom manager on the Makefile
+  line. Tag and digest are one dependency, and `-thick` keeps it on the thick
+  variant. Renovate cannot move the vendored file. A Multus pull request
+  therefore has to re-vendor the manifest from the new tag and update the
+  manifest's checksum by hand. The rule in `renovate.json` puts that in the pull
+  request body.
 * **Reference CNI plugins** (`containernetworking/plugins`). CNI is the
   container network interface. The kind node image ships `host-local`,
-  `loopback`, `portmap` and `ptp` only. The attachment needs
-  `macvlan` and the `static` IPAM plugin, so `make kind-cni-plugins` extracts
-  exactly `CNI_PLUGINS_BINARIES` from `cni-plugins-linux-amd64-<version>.tgz`
-  into `/opt/cni/bin` of each node. `CNI_PLUGINS_VERSION` and
+  `loopback`, `portmap` and `ptp` only. The attachment needs `macvlan` and the
+  `static` IPAM plugin, so `make kind-cni-plugins` extracts only
+  `CNI_PLUGINS_BINARIES` from `cni-plugins-linux-amd64-<version>.tgz` into
+  `/opt/cni/bin` of each node. `CNI_PLUGINS_VERSION` and
   `CNI_PLUGINS_SHA256` are the pin. The target downloads the release archive
   into `bin/` and runs `sha256sum --check` on it before it extracts anything. It
   deletes an archive that does not match. The checksum is the one the release
   publishes for the archive. Renovate moves the two lines together through the
   `github-release-attachments` datasource, which reads the new release's
   checksum itself (a custom manager on the Makefile lines). If that ever stops
-  working, the bump is red on `make kind-up` at the checksum. The fix is to copy
+  working, the bump fails `make kind-up` at the checksum. The fix is to copy
   the new `.tgz.sha256` from the release by hand.
 
 The e2e suite is amd64 only (see `docs/limitations.md`), which is why the
@@ -187,15 +191,14 @@ cosign is held on the v2 line (`v2.6.5`, released 2026-08-06) although v3
 exists. cosign v3 writes signatures and attestations as Open Container
 Initiative (OCI) 1.1 referrer artifacts. ghcr.io does not serve the Referrers
 API, so a v3-signed release is not discoverable there. The v2 line writes the
-`sha256-<digest>.sig` and `.att` tags ghcr.io has served since 2021, which
-both cosign v2 and v3 verify.
-Moving to v3 starts with ghcr.io serving that API (ADR 16), not with a version
-bump.
+`sha256-<digest>.sig` and `.att` tags ghcr.io has served since 2021, which both
+cosign v2 and v3 verify. Moving to v3 starts with ghcr.io serving that API
+(ADR 16), not with a version bump.
 
 ## Agent tooling
 
 Claude Code needs 2.1.278 or newer to read `AGENTS.md` instead of its own
-`CLAUDE.md` (see Provenance below).
+`CLAUDE.md` (see the Provenance section).
 
 The harness content itself carries no pin and names no vendor. The skills and
 subagent definitions live under `.agents/` and the hook policy under
@@ -205,7 +208,7 @@ floor version. That is why Claude Code is the only one named.
 
 ## Provenance
 
-The pins were verified against the sources below, not from memory:
+The pins were verified against these sources, not from memory:
 
 * `kubectl`/`kind`/`controller-runtime`/`controller-tools`/`envtest` versions
   were cross-checked so that the envtest control plane (1.37.0) matches the

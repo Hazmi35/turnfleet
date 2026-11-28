@@ -42,4 +42,4 @@ If your output contradicts an existing ADR, surface it explicitly rather than si
 
 > _Contradicts ADR-0004 (listener exposure: per-relay node ports, not a shared Service), but worth reopening because…_
 
-Some of these are enforced in code, not just prose. The webhook rejects a change that invalidates live allocations (relay port range, addressing mode, realm). A Service or load balancer in the relay data path is "the bug this project removes". Treat a conflict there as a design conversation, not a patch.
+Some ADR decisions are enforced in code, not just prose. The webhook rejects a change that invalidates live allocations (relay port range, addressing mode, realm). A Service or load balancer in the relay data path is "the bug this project removes". Treat a conflict there as a design conversation, not a patch.

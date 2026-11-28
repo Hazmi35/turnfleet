@@ -25,14 +25,14 @@ What a pool gives you:
 
 ## Why not replicas behind a Service
 
-The common TURN deployment is N relays behind one load-balanced public
-IP. You cannot build it out of the stock parts. A TURN allocation is a public
+The common TURN deployment is N relays behind one load-balanced public IP. You
+cannot build it from off-the-shelf products. A TURN allocation is a public
 `(IP, port)` pair, and peer traffic sent to that pair must reach the exact
 process holding the allocation. Peer packets carry nothing that names the
 allocation, so the layer in front of the replicas would have to decide on the
-destination port: `(relay address, relay port)` belongs to exactly one process,
-and only that process can answer. A Service and a cloud L4 load balancer decide
-otherwise:
+destination port. `(relay address, relay port)` belongs to one process, and
+only that process can answer. A Service and a cloud layer 4 (L4) load balancer
+decide otherwise:
 
 ```mermaid
 flowchart LR
@@ -53,10 +53,11 @@ address, each owning a disjoint port range. A packet sent to `(address, port)`
 reaches the one process that owns that port. The kernel on the node that binds
 the address delivers it. A purpose-built forwarder is possible. It would read
 the destination port and steer each packet to its owning relay. Operators run
-per-pod port ranges behind static DNAT outside Kubernetes today. But it
-costs what the kernel does for free:
+per-pod port ranges behind static destination NAT (DNAT) outside Kubernetes
+today. But such a forwarder has to rebuild what the kernel already provides:
 
-* a health and drain-aware mapping that never black-holes an allocation;
+* a health and drain-aware mapping that never silently drops an allocation's
+  traffic;
 * the peer-facing address left with the relay that binds and advertises it;
 * both address families
   ([`docs/adr/0019-one-address-is-never-split-across-nodes.md`](docs/adr/0019-one-address-is-never-split-across-nodes.md)).
@@ -101,12 +102,12 @@ make deploy             # deploy the controller (config/default: no admission we
 ```
 
 `make helm-install` is the chart path through the same cluster. It passes the
-image the Makefile just built and loaded, so it uses the same dev image as
+image the Makefile built and loaded, so it uses the same dev image as
 `make deploy`. It renders what `config/default` renders.
 `make helm-lint` lints the chart, and `make helm-drift` renders the chart and
-`config/` and fails when the two stop agreeing. Run `make install` with
-`make deploy`, or `make helm-install`, never both: Helm will not adopt
-the objects kustomize created.
+`config/` and fails when the two stop agreeing. Run either `make install` with
+`make deploy`, or `make helm-install`, never both: Helm will not adopt the
+objects kustomize created.
 
 ## Create a pool
 
@@ -200,7 +201,7 @@ the addresses come from is the addressing mode:
 | Mode | Address a relay binds | How capacity grows |
 | --- | --- | --- |
 | `HostNetwork` | the relay node's own address: its `ExternalIP` when the node holds it on an interface, its `InternalIP` when the `ExternalIP` is a 1:1 NAT address (the relay pod decides, and `turnfleet.hzmi.dev/relay-bind` overrides); the relay advertises the `ExternalIP` either way | one port range per labelled relay node |
-| `ExternalIPPool` | a secondary address already attached to a node, or the private address a public 1:1 NAT address maps to (`bindAddress`) | one port range per declared address |
+| `ExternalIPPool` | a secondary address already attached to a node, or the private address a public 1:1 NAT address maps to (`bindAddress`) | one port range per address in `addressing.externalIPPool.addresses` |
 | `PodIP` | the relay pod's own address, on the default network or on a Multus attachment | one port range per address the node declares in `turnfleet.hzmi.dev/relay-pod-addresses` |
 | `PartitionedIP` | the node address, shared by `addressing.partitionedIP.relaysPerNode` relays | not at all: the slices still sum to one IP's port space, so it adds concurrency and isolation only |
 
@@ -216,13 +217,12 @@ gains ports from a second family.
 
 Two things follow:
 
-* **Nothing load-balances the relay data path.** A Service has no port range
-  field. The stock cloud load balancers are per-port or single-range. The relay
-  range cannot travel through either. A purpose-built forwarder that maps
-  each destination port to its owning relay is possible, but it puts a
-  forwarding tier in the peer's path. Turnfleet lets the node deliver
-  `(address, port)` to the owning process instead. The relay nodes' firewall
-  must allow the listener ports and the relay range directly.
+* **Nothing load-balances the relay data path.** A Service and the stock cloud
+  load balancers cannot carry a relay port range. A forwarding tier would sit in
+  the peer's path (see
+  [Why not replicas behind a Service](#why-not-replicas-behind-a-service)).
+  The node delivers `(address, port)` to the owning process instead. The relay
+  nodes' firewall must allow the listener ports and the relay range directly.
 * **Exhaustion is visible per relay.** The controller reads allocation counts
   from coturn's own metrics endpoint and publishes
   `turnfleet_relay_ports_in_use` / `turnfleet_relay_ports_total`. It counts the
@@ -242,18 +242,19 @@ What the controller deliberately does not do (including the cluster shapes
 `status.readyRelays` out, `status.selector` as the relay pod set). The port
 space is published per relay. `config/samples/scaling-hpa.yaml` drives a pool
 from a HorizontalPodAutoscaler (HPA) on that subresource, and
-`config/samples/keda/` does the same from a KEDA `ScaledObject`. Both trigger on
-ports in use per relay, never on a CPU or pod-level metric. A relay is near its
-limit long before its process is busy. Pick one of the two: KEDA's admission
-webhook refuses a `ScaledObject` for a workload an HPA already manages.
+`config/samples/keda/` does the same from a Kubernetes Event-driven Autoscaling
+(KEDA) `ScaledObject`. Both trigger on ports in use per relay, never on a CPU or
+pod-level metric. A relay is near its limit long before its process is busy.
+Pick one of the two: KEDA's admission webhook refuses a `ScaledObject` for a
+workload an HPA already manages.
 
-The caveat is the whole point of the project: scaling does not add ports to an
+This caveat is the reason the project exists: scaling does not add ports to an
 address. A new relay is only useful where the mode has another address to
-place it on. That is the `How capacity grows` column above, and `PartitionedIP`
-gains nothing at all. A scaler on a pool with nowhere left to place a relay sits
-at `maxReplicas`, and the pool stays at `CapacityPressure`. Add addresses, not
-replicas. Scale-down is bounded by draining, which is why both examples slow
-the scale-down path.
+place it on. That is the `How capacity grows` column of the modes table, and
+`PartitionedIP` gains nothing at all. A scaler on a pool with nowhere left to
+place a relay sits at `maxReplicas`, and the pool stays at `CapacityPressure`.
+Add addresses, not replicas. Scale-down is bounded by draining, which is why
+both examples slow the scale-down path.
 
 Scaling changes the relay set, so the credential issuer must re-read
 `<pool>-turn-uris` after a scale event instead of caching it.
@@ -270,8 +271,8 @@ Scaling changes the relay set, so the credential issuer must re-read
 | Whether an address is shared with another pool | the `AddressConflict` condition |
 | Whether peers outside the cluster can connect | the `ReachableFromVantage` condition, the `<pool>-vantage` ConfigMap |
 
-Every `turnfleet_` metric carries exactly the `namespace`, `pool` and `relay`
-labels, and names the relay identity rather than the whole pool.
+Every `turnfleet_` metric carries the `namespace`, `pool` and `relay` labels,
+and names the relay identity rather than the whole pool.
 [`docs/architecture.md`](docs/architecture.md) lists every condition and every
 metric in full.
 
@@ -279,8 +280,9 @@ metric in full.
 
 * No Service, Ingress or load balancer in the relay data path. That shape is the
   bug this project removes.
-* No signalling, no direct/STUN path and no credential issuer. Turnfleet
-  consumes the shared HMAC secret the issuer already uses.
+* No signalling, no direct or Session Traversal Utilities for NAT (STUN) path,
+  and no credential issuer. The controller consumes the shared HMAC secret the
+  issuer already uses.
 * No relay scheduling from the chart. Relay pods come from the planner and the
   controller, and the chart never templates them.
 
@@ -307,8 +309,8 @@ The full list, including what each omission costs operationally, is in
 `AGENTS.md` is the single instruction file for coding agents, and every harness
 here reads it.
 
-The agent harness is harness-agnostic: the skills, the subagent definitions and
-the hook policy live once under `.agents/` and `hack/agent/`. `.claude/` (Claude
+No harness owns the agent setup: the skills, the subagent definitions and the
+hook policy live once under `.agents/` and `hack/agent/`. `.claude/` (Claude
 Code) and `.omp/` (omp) only wire them in; see `docs/adr/0010`. Editing an alias
 instead of the canonical file fails `make verify`.
 
