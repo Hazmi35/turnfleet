@@ -28,9 +28,9 @@ on the version. Guessing is not acceptable.
 controller stores it in a ConfigMap keyed by relay name. The pod mounts it
 read-only, and coturn is started with `-c /etc/turnfleet/turnserver.conf`.
 
-* Every flag emitted is checked against the pinned image: `turnserver --help`
-  of `coturn/coturn:4.18.0-r0` is captured verbatim in
-  `internal/relay/testdata/coturn-4.18.0-r0-help.txt`, and a unit test asserts
+* Every flag emitted is checked against the pinned image: `turnserver -h`
+  of `coturn/coturn:4.19.2-r0` is captured verbatim in
+  `internal/relay/testdata/coturn-4.19.2-r0-help.txt`, and a unit test asserts
   that every flag the renderer can emit appears in that file. Adding a flag
   therefore requires re-capturing the help output of a new pin.
 * The flags used are: `--listening-port`, `--tls-listening-port`,

@@ -1,3 +1,4 @@
+
 Usage: turnserver [options]
 Options:
  -d, --listening-device	<device-name>		Listener interface device (NOT RECOMMENDED. Optional, Linux only).
@@ -172,6 +173,10 @@ Options:
 						the oAuth authentication purposes.
 						The default value is the realm name.
  --oauth					Support oAuth authentication.
+ --oauth-legacy-mac-key			Compute oAuth MESSAGE-INTEGRITY with only the first 16 bytes of
+						the token's 20-byte mac_key, as coturn did before; RFC 7635
+						requires the whole key. Only for clients or authorization servers
+						that depend on the old behavior. Off by default.
  -n						Do not use configuration file, take all parameters from the command line only.
  --cert			<filename>		Certificate file, PEM format. Same file search rules
 						applied as for the configuration file.
@@ -259,6 +264,8 @@ Options:
  -C, --rest-api-separator	<SYMBOL>	This is the timestamp/username separator symbol (character) in TURN REST API.
 						The default value is ':'.
  --max-allocate-timeout=<seconds>		Max time, in seconds, allowed for full allocation establishment. Default is 60.
+ --dtls-half-open-timeout=<seconds>	Max time, in seconds, for a DTLS handshake to finish before the session is reaped.
+						Default is 10. After the handshake completes, --max-allocate-timeout applies.
  --drain-min-allocations=<number>		In drain mode (SIGUSR1), shut down once the number of active allocations
 						drops to this value or below. Default is 0 (wait until all allocations are gone).
  --allowed-peer-ip=<ip[-ip]> 			Specifies an ip or range of ips that are explicitly allowed to connect to the 
@@ -355,11 +362,15 @@ Options:
 						   By default, only the standard reason phrase for the error code is
 						   sent. Enabling this option adds detailed error descriptions which
 						   may aid debugging but can also leak internal server information.
- --unauthorized-ratelimit                       Enable per-source rate-limiting of 401
+ --unauthorized-ratelimit[=<mode>]              Enable per-source rate-limiting of 401
                                                  Unauthorized responses on UDP. Mitigates
                                                  reflection/amplification abuse where attackers
                                                  spoof a victim's source address to bounce 401
                                                  challenges off the server. Off by default.
+                                                 <mode> is enforce (the default when given
+                                                 without a value, same as on/yes/true), observe
+                                                 (count and log what would be suppressed but
+                                                 still respond), or off.
  --unauthorized-ratelimit-rps=<count>           Max 401 Unauthorized responses to send per
                                                  source IP per second (default 10).
  --stateless-nonce                              Issue 401/438 challenge nonces as authenticated
@@ -381,5 +392,3 @@ Options:
  -h						Help
 
 
-2026-10-13T03:17:52.111+0000 WARNING Cannot find config file: turnserver.conf. Default and command-line settings will be used.
-2026-10-13T03:17:52.113+0000 INFO log file opened: /var/tmp/turn_1_2026-10-13.log

@@ -123,7 +123,7 @@ func TestReconcileExternalIPPoolSkipsAnUnusableBindAddress(t *testing.T) {
 		candidate := pool.DeepCopy()
 		candidate.Namespace = f.namespace
 		if candidate.Spec.Dataplane.Image == "" {
-			candidate.Spec.Dataplane.Image = "coturn/coturn:4.18.0-r0@sha256:bbefd3e1fdfdc0d58770fe01b581fd8b00d9f3a5580d00acb77cf719a6bc78e3"
+			candidate.Spec.Dataplane.Image = "coturn/coturn:4.19.2-r0@sha256:ccdbc51e6f072130b0fc9eebda21f8d026d0a25581746c52557e887818011a3f"
 		}
 		candidate.Spec.Auth.Realm = "turnfleet.test"
 		candidate.Spec.Auth.SecretRef = pool.Spec.Auth.SecretRef

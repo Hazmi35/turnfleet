@@ -235,5 +235,5 @@ The pins were verified against these sources, not from memory:
   `--license none` and supplies its own AGPL-3.0-only header from
   `hack/boilerplate.go.txt`.
 * Every coturn flag the renderer emits is checked against the pinned image with
-  `turnserver --help`. The flags used are listed in
+  `turnserver -h`. The flags used are listed in
   `docs/adr/0008-coturn-config-rendering.md`.

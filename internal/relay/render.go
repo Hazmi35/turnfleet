@@ -53,8 +53,8 @@ type RenderInput struct {
 // Render produces the coturn configuration file for one relay.
 //
 // Every flag emitted here exists in the pinned coturn image. A test covers the
-// renderer: it checks each flag against the captured `turnserver --help` output
-// of that image (testdata/coturn-4.18.0-r0-help.txt). Adding a flag means
+// renderer: it checks each flag against the captured `turnserver -h` output
+// of that image (testdata/coturn-4.19.2-r0-help.txt). Adding a flag means
 // re-capturing that file from a new pin.
 func Render(in *RenderInput) (string, error) {
 	if in.Relay.DetectsBind() {

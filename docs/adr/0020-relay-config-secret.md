@@ -14,8 +14,8 @@ relay address and port range, the realm, the peer policy and
 issuer mints with. Whoever can read the configuration can mint credentials for
 the pool's relays.
 
-coturn as pinned (`coturn/coturn:4.18.0-r0`) takes that secret as a string and
-nothing else. The pinned `--help` is the file every rendered flag is checked
+coturn as pinned (`coturn/coturn:4.19.2-r0`) takes that secret as a string and
+nothing else. The pinned `-h` output is the file every rendered flag is checked
 against (ADR 8). It has `--static-auth-secret <secret>` and no flag that reads
 the value from a file. The secret therefore has to reach the process either in
 the configuration file or on the command line.

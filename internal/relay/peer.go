@@ -129,7 +129,7 @@ func DefaultDeniedCIDRsFor(family turnfleetv1alpha1.AddressingFamily) []string {
 // PeerRange converts a CIDR into the value coturn accepts for
 // --denied-peer-ip and --allowed-peer-ip.
 //
-// coturn 4.18.0-r0 rejects CIDR notation, with "Aborting: invalid
+// coturn 4.19.2-r0 rejects CIDR notation, with "Aborting: invalid
 // denied-peer-ip value 203.0.113.0/24. Use IP or IP-IP range (CIDR is not
 // supported)". A prefix is therefore expanded to the inclusive range it
 // covers, and a single-address prefix collapses to one address.

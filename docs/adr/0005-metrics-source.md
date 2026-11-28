@@ -18,7 +18,7 @@ process that cannot see the relay's internal state.
 
 The renderer enables coturn's own Prometheus endpoint
 (`--prometheus`, `--prometheus-port`, `--prometheus-path`, all present in the
-pinned image's `turnserver --help`). The controller scrapes
+pinned image's `turnserver -h`). The controller scrapes
 `http://<relay pod IP>:9641/metrics` from inside the cluster.
 
 * `turn_total_allocations{type="UDP|TCP|TLS"}` is a gauge of the current

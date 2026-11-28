@@ -60,7 +60,7 @@ const (
 
 	defaultKubeContext = "kind-turnfleet"
 	defaultKindCluster = "turnfleet"
-	defaultCoturnImage = "coturn/coturn:4.18.0-r0"
+	defaultCoturnImage = "coturn/coturn:4.19.2-r0"
 	defaultProbeBinary = "bin/turnfleet-probe"
 )
 

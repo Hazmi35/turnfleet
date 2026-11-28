@@ -1743,7 +1743,7 @@ func TestRelayHashOfAPlainRelayIsUnchanged(t *testing.T) {
 	t.Parallel()
 
 	pool := hostNetworkPool("demo", 1)
-	pool.Spec.Dataplane.Image = "coturn/coturn:4.18.0-r0@sha256:bbefd3e1fdfdc0d58770fe01b581fd8b00d9f3a5580d00acb77cf719a6bc78e3"
+	pool.Spec.Dataplane.Image = "coturn/coturn:4.19.2-r0@sha256:ccdbc51e6f072130b0fc9eebda21f8d026d0a25581746c52557e887818011a3f"
 	state := &relayState{relay: relay.Relay{NodeName: "worker-1"}, config: "listening-ip=203.0.113.10\n"}
 
 	for tlsSecretHash, want := range map[string]string{
