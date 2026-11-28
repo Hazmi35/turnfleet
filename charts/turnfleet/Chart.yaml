@@ -1,8 +1,8 @@
 # The Turnfleet controller as a chart.
 #
 # The manifests here mirror config/default (webhooks off) and
-# config/with-webhook (webhooks on), which stay the source of truth for what the
-# controller is: `make helm-drift` renders both and fails when they differ.
+# config/with-webhook (webhooks on). Those two stay the source of truth for what
+# the controller is: `make helm-drift` renders both and fails when they differ.
 # The chart is for installing the controller, never the relays. Relay pods are
 # created by the controller from a TURNPool, and nothing in the relay data path
 # goes through this chart.
@@ -11,11 +11,11 @@ name: turnfleet
 description: The Turnfleet controller for TURN relay fleets.
 type: application
 version: 0.3.0
-# The chart's version tracks the application version: both fields are the release
-# version, so a chart release and an image release carry the same number. The
-# released images carry that number beside the tag's `v` (ADR 17), which is what
-# these fields resolve to. A local build uses the Makefile's `IMAGE_TAG` (`dev`),
-# and `make helm-install` passes it.
+# The chart's version tracks the application version: both fields are the
+# release version, so a chart release and an image release carry the same
+# number. The released images carry that number as a tag, next to the
+# `v`-prefixed git tag (ADR 17), and these fields resolve to it. A local build
+# uses the Makefile's `IMAGE_TAG` (`dev`), and `make helm-install` passes it.
 appVersion: "0.3.0"
 home: https://github.com/Hazmi35/turnfleet
 sources:

@@ -1,10 +1,11 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (C) 2026 Turnfleet Authors
 #
-# What the controller itself needs. That is the manager role (relay pods, the
-# rendered configuration Secret and the ConfigMaps it publishes, the shared
-# secret, the TURNPool and its status), the leader election lease and the RBAC
-# that protects the metrics endpoint.
+# What the controller itself needs:
+# - the manager role (relay pods, the rendered configuration Secret, the
+#   ConfigMaps it publishes, the shared secret, the TURNPool and its status);
+# - the leader election lease;
+# - the RBAC that protects the metrics endpoint.
 {{- if .Values.rbac.create }}
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role

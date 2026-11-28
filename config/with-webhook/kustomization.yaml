@@ -52,7 +52,7 @@ patches:
 replacements:
 # The metrics Certificate is part of this overlay (../certmanager), so its
 # dnsNames are filled in here. The source is the metrics Service as ../default
-# names it: the prefix is applied inside ../default, so the name to match is the
+# names it. The prefix is applied inside ../default, so the name to match is the
 # rendered one. The matching upstream targets for a Prometheus ServiceMonitor
 # are left out because this overlay installs no ServiceMonitor (../prometheus is
 # not in its resources).

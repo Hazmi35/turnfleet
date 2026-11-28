@@ -2,10 +2,11 @@
 # Copyright (C) 2026 Turnfleet Authors
 #
 # The vantage runner: it probes every listener URI a pool publishes and writes
-# the result where the controller reads it (docs/adr/0015-vantage-result-delivery.md).
+# the result where the controller reads it
+# (docs/adr/0015-vantage-result-delivery.md).
 #
-# The controller does not schedule this Job and does not own these objects. Apply
-# them yourself, next to the pool they check:
+# The controller does not schedule this Job and does not own these objects.
+# Apply them yourself, next to the pool they check:
 #
 #   kubectl apply -f config/vantage/runner.yaml     # the CronJob runs every 5m
 #   kubectl create job --from=cronjob/vantage-runner vantage-runner-once
@@ -16,7 +17,7 @@
 # Also replace every `default` namespace field below with that pool's namespace.
 #
 # A runner is the authoritative check only when it runs outside the cluster's
-# network: from a pod, hairpin NAT and a firewall in front of the relay node are
+# network. From a pod, hairpin NAT and a firewall in front of the relay node are
 # as invisible as they are to the controller. To run it outside, point the same
 # binary at the same ConfigMaps from a machine that can reach the API server
 # (KUBECONFIG), and pass --publish-configmap. Nothing else has to change.
@@ -32,7 +33,7 @@ metadata:
     app.kubernetes.io/managed-by: kustomize
 ---
 # Publishing needs to read the pool's URI list and write one ConfigMap. The
-# grant is namespace-scoped, not name-scoped: `create` cannot be restricted by
+# grant is namespace-scoped, not name-scoped. `create` cannot be restricted by
 # resourceNames, so a rule that named the ConfigMap would still let the runner
 # create any ConfigMap in the namespace. Nothing else is granted: no access to
 # pods, nodes or the pool's status. The shared secret is reachable only through
@@ -91,9 +92,9 @@ spec:
   failedJobsHistoryLimit: 3
   jobTemplate:
     spec:
-      # A failed probe is a published result, not a transient error: retrying
-      # would only republish the same verdict, and the CronJob's own reports
-      # are what an operator should see.
+      # A failed probe is a published result, not a transient error. Retrying
+      # would only republish the same verdict. The CronJob's own reports are
+      # what an operator should see.
       backoffLimit: 0
       ttlSecondsAfterFinished: 600
       template:
@@ -146,8 +147,8 @@ spec:
           # that is not in the cluster.
           #
           # No defaultMode: the container is not root and the volume is not
-          # fsGroup-owned, so the mounted file has to keep the read bit every
-          # pod-local volume gets.
+          # fsGroup-owned. The mounted file therefore has to keep the read bit
+          # every pod-local volume gets.
           - name: turn-secret
             secret:
               secretName: turn-shared-secret

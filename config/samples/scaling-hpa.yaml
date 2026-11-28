@@ -5,11 +5,11 @@
 # status.readyRelays out, status.selector as the pod set.
 #
 # The trigger is the relay port space, never a CPU or pod-level metric. Adding
-# relays behind one address adds processes, not capacity, so the only honest
-# signal is how much of a relay's range is held: a relay is "nearly full" long
-# before its process is busy.
+# relays behind one address adds processes, not capacity. The only reliable
+# signal is how much of a relay's range is held, because a relay is "nearly
+# full" long before its process is busy.
 #
-# This rule needs an external metrics API that exposes the controller's
+# This HPA needs an external metrics API that exposes the controller's
 # Prometheus gauges. With prometheus-adapter, add an external rule that emits
 # the per-pool aggregate. The HPA divides an external AverageValue by the number
 # of pods in the scale target's selector:
