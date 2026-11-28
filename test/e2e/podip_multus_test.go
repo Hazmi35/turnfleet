@@ -37,8 +37,8 @@ const podIPMultusAttachment = "podip-macvlan"
 
 // TestPodIPRelayOnAMultusAttachment covers the PodIP data path against a real
 // secondary interface. The relay node declares an address on the kind network,
-// the pool names a Multus attachment (macvlan with static IPAM), and the relay
-// pod holds that address on net1 while its default-network address stays
+// and the pool names a Multus attachment (macvlan with static IPAM). The relay
+// pod holds that address on net1, while its default-network address stays
 // another one. The case shows three things:
 //
 //   - the relay advertises the attachment's address, in its status, in
@@ -47,8 +47,8 @@ const podIPMultusAttachment = "podip-macvlan"
 //   - the relay answers a real TURN Allocate, and its XOR-RELAYED-ADDRESS is
 //     the attachment's address;
 //   - both are observed from the test host, outside the cluster's network,
-//     with the probe CLI and the probe package, where ADR 7 says reachability
-//     is decided, and not only from a pod.
+//     with the probe CLI and the probe package, and not only from a pod. ADR 7
+//     says reachability is decided from there.
 //
 // What kind proves is the mechanism: the declared address reaches the pod
 // through the CNI's "ips" request and comes back through the network-status
@@ -138,7 +138,7 @@ func TestPodIPRelayOnAMultusAttachment(t *testing.T) {
 		t.Errorf("the probe package reports XOR-RELAYED-ADDRESS %q, want the attachment's %s", allocated.RelayedAddress, attachmentAddress)
 	}
 
-	// The operator-facing tool reports the same, as a consumer reads it.
+	// The probe CLI reports the same, as a script reads it.
 	uri := fmt.Sprintf("turn:%s:%d?transport=udp", host, port)
 	cli, _ := hostProbe(ctx, t, uri,
 		"--expect-address", attachmentAddress,
@@ -209,7 +209,7 @@ func requireAttachmentAddressAdvertised(ctx context.Context, t *testing.T, poolN
 }
 
 // requireSecondaryInterface checks that the address the relay advertises is a
-// secondary one: the pod has a default-network address that differs from it,
+// secondary one. The pod has a default-network address that differs from it,
 // and Multus reports the attachment's address for the interface the relay
 // binds.
 func requireSecondaryInterface(ctx context.Context, t *testing.T, poolName, attachmentAddress string) {
@@ -256,8 +256,8 @@ func nodeInternalIPv4(ctx context.Context, t *testing.T, nodeName string) string
 
 // attachmentPlan is what the case reserves on the kind network: the address
 // the relay pod holds on its attachment, the address of the node's own macvlan
-// shim (see attachMacvlanShim), and the node's declaration of the first, with
-// the network's prefix length.
+// shim (see attachMacvlanShim), and the node's declaration of the first
+// address, with the network's prefix length.
 type attachmentPlan struct {
 	address     string
 	shimAddress string
@@ -270,11 +270,10 @@ type attachmentPlan struct {
 //
 // The network is found from the host's own interface that holds an address in
 // the node's subnet (the bridge kind creates). The addresses are taken from
-// the top of that subnet, twenty and twenty-one below the broadcast address,
-// where the container runtime's allocator, which hands out from the bottom,
-// does not reach, and they are checked against the host's own address and the
-// node's. A non-empty reason says why the host cannot do this, which skips the
-// case.
+// the top of that subnet, twenty and twenty-one below the broadcast address.
+// The container runtime's allocator hands out from the bottom, so it does not
+// reach them. They are checked against the host's own address and the node's.
+// A non-empty reason says why the host cannot do this, which skips the case.
 func planAttachment(t *testing.T, nodeAddress string) (plan attachmentPlan, reason string) {
 	t.Helper()
 

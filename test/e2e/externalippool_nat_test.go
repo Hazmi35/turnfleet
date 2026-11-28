@@ -48,12 +48,12 @@ const natAdvertisedAddress = "203.0.113.120"
 // could not start. The case shows:
 //
 //   - the relay binds the private address, which the pod's annotation and the
-//     rendered configuration record, and advertises the public one in its
+//     rendered configuration record. It advertises the public address in its
 //     status, in status.turnURIs and in the <pool>-turn-uris ConfigMap;
 //   - a real TURN Allocate from the host, which is outside the cluster's
 //     network, to the public address gets the public address back in
-//     XOR-RELAYED-ADDRESS, through the probe package and through the
-//     turnfleet-probe CLI.
+//     XOR-RELAYED-ADDRESS. The case checks this through the probe package and
+//     through the turnfleet-probe CLI.
 //
 // What kind proves is the mechanism: coturn's `external-ip=public/private`
 // mapping and the controller's handling of the pair. It does not prove a cloud's
@@ -146,7 +146,7 @@ func TestExternalIPPoolBindAddress(t *testing.T) {
 		t.Errorf("the probe package reports XOR-RELAYED-ADDRESS %q, want the advertised %s", allocated.RelayedAddress, advertised)
 	}
 
-	// The operator-facing tool reports the same, as a consumer reads it.
+	// The probe CLI reports the same, as a script reads it.
 	uri := fmt.Sprintf("turn:%s:%d?transport=udp", host, port)
 	cli, _ := hostProbe(ctx, t, uri,
 		"--expect-address", advertised,
@@ -265,10 +265,10 @@ func natStandInBridge(nodeAddress string) (bridge, reason string) {
 	}
 	if os.Geteuid() != 0 {
 		if _, err := exec.LookPath("sudo"); err != nil {
-			return "", "this is not root and sudo is not installed"
+			return "", "the suite does not run as root and sudo is not installed"
 		}
 		if err := exec.CommandContext(context.Background(), "sudo", "-n", "true").Run(); err != nil {
-			return "", "this is not root and sudo asks for a password"
+			return "", "the suite does not run as root and sudo asks for a password"
 		}
 	}
 

@@ -27,12 +27,14 @@ const (
 )
 
 // ownImageResolver returns the function the reconciler calls when a relay needs
-// the image of its init container: the image the controller runs from, because
-// that container runs this binary (ADR 23). It reads the controller's own pod
-// each time it is called, and the reconciler keeps the first answer. An error is
-// returned to the reconciler, which retries, so one failed read does not
-// leave the process without the image for good. Outside a pod there is nothing
-// to read, and the error says to set --relay-helper-image.
+// the image of its init container. That image is the one the controller runs
+// from, because the init container runs this binary (ADR 23).
+//
+// The function reads the controller's own pod each time it is called, and the
+// reconciler keeps the first answer. A failed read returns an error to the
+// reconciler, which retries, so the process is not left without the image for
+// good. Outside a pod there is nothing to read, and the error says to set
+// --relay-helper-image.
 func ownImageResolver(reader client.Reader) func(ctx context.Context) (string, error) {
 	return func(ctx context.Context) (string, error) {
 		namespace, err := os.ReadFile(serviceAccountNamespaceFile)
@@ -88,10 +90,10 @@ var sha256Digest = regexp.MustCompile(`^sha256:[a-f0-9]{64}$`)
 // pinImage adds the digest the kubelet reports in a container's imageID to the
 // image, so a relay's init container runs the bytes the controller runs even
 // when the tag is reused. It returns the image unchanged when it already has a
-// digest, or when the kubelet reports none that can be pulled: some runtimes
-// report only the image's content ID. The tag is then all there is, and a node
-// that already holds an image under that tag keeps it (the init container's
-// pull policy is IfNotPresent).
+// digest, or when the kubelet reports no digest that can be pulled: some
+// runtimes report only the image's content ID. The tag is then all there is,
+// and a node that already holds an image under that tag keeps it (the init
+// container's pull policy is IfNotPresent).
 func pinImage(image, imageID string) string {
 	if strings.Contains(image, "@") {
 		return image

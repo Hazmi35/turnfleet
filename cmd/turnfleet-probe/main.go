@@ -4,17 +4,17 @@
 // Command turnfleet-probe performs a real TURN Allocate against a relay
 // listener and reports what happened, as JSON.
 //
-// It is the same check the controller runs periodically, which is the point: an
-// operator debugging a pool runs exactly what the operator trusts, from outside
-// the cluster, where the answer is authoritative. An in-cluster probe can pass
-// while external reachability fails (hairpin NAT, a firewall in front of the
-// relay node); see docs/capacity-model.md.
+// It is the same check the controller runs periodically, which is the point:
+// an operator debugging a pool runs exactly what the controller trusts, from
+// outside the cluster, where the answer is authoritative. An in-cluster probe
+// can pass while external reachability fails (hairpin NAT, a firewall in front
+// of the relay node); see docs/capacity-model.md.
 //
 //	turnfleet-probe --uri "turn:203.0.113.10:3478?transport=udp" \
 //	  --secret-file ./turn-secret --expect-address 203.0.113.10 \
 //	  --expect-port-range 49152-49199 --json
 //
-// It is also the runner the operator's control loop reads: with
+// It is also the runner whose result the controller reads: with
 // --uris-configmap it probes every listener URI the pool publishes, and with
 // --publish-configmap it writes the result into the pool's vantage ConfigMap,
 // which the controller turns into the pool's ReachableFromVantage condition

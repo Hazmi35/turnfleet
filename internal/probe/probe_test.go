@@ -206,8 +206,8 @@ func TestParseURI(t *testing.T) {
 		{name: "bad transport", uri: "turn:203.0.113.10:3478?transport=sctp", wantError: true},
 		{name: "tls over udp", uri: "turns:203.0.113.10:5349?transport=udp", wantError: true},
 		{name: "bad port", uri: "turn:203.0.113.10:notaport", wantError: true},
-		// RFC 7065 wraps an IPv6 authority in brackets, because the address
-		// itself carries the colons the port separator would otherwise be.
+		// RFC 7065 wraps an IPv6 authority in brackets, because the colons in the
+		// address would otherwise be mistaken for the port separator.
 		{
 			name: "bracketed ipv6 with an explicit port",
 			uri:  "turn:[2001:db8::10]:3478?transport=udp",

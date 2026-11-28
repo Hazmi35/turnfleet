@@ -3,18 +3,18 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 Turnfleet Authors
 
-// Package e2e runs Turnfleet against a real kind cluster with a real coturn
-// data plane.
+// Package e2e runs the controller against a real kind cluster with a real
+// coturn data plane.
 //
-// The suite is deliberately end to end: it creates TURNPools, waits for the
-// operator to create relay pods on the cluster's relay nodes, and then talks to
-// those relays with a real TURN client. Nothing is mocked, because the failure
-// this project exists to remove (signalling succeeds, the relay candidate never
-// forms, every pod looks healthy) is invisible to a mock.
+// The suite is deliberately end to end. It creates TURNPools, waits for the
+// controller to create relay pods on the cluster's relay nodes, and then talks
+// to those relays with a real TURN client. Nothing is mocked, because a mock
+// cannot show the failure this project exists to remove: signalling succeeds,
+// the relay candidate never forms, and every pod looks healthy.
 //
-// Prerequisites (all of them `make test-e2e` step by step): the kind cluster
+// Prerequisites, which `make test-e2e` sets up step by step: the kind cluster
 // from hack/kind-config.yaml with three relay-labelled workers, the coturn image
-// loaded into it, and the operator deployed.
+// loaded into it, and the controller deployed.
 package e2e
 
 import (
@@ -205,9 +205,9 @@ func isAlreadyExists(err error) bool {
 // cannot be removed fails the run visibly instead of hanging it.
 const poolRemovalTimeout = 3 * time.Minute
 
-// cleanupPools deletes the pools the run created. It is best effort (the
-// run's result is already decided), but bounded, and it must not hang the
-// teardown on a pool that cannot drain.
+// cleanupPools deletes the pools the run created. It is best effort, because
+// the run's result is already decided. It is also bounded, so a pool that
+// cannot drain does not hang the teardown.
 func cleanupPools(ctx context.Context) {
 	if err := removePools(ctx, "the run that created it is over", client.InNamespace(testNamespace)); err != nil {
 		fmt.Fprintf(os.Stderr, "e2e: cleaning up after the run: %v\n", err)
@@ -217,21 +217,22 @@ func cleanupPools(ctx context.Context) {
 // resetPoolState removes every TURNPool the cluster already holds, so the run
 // starts from a known state instead of from whatever the previous run left.
 //
-// "Did not create" is defined by the moment, not the name. The suite creates
+// The moment decides which pools to remove, not the name. The suite creates
 // every pool it owns as e2e-<case> in the turnfleet-e2e namespace, and this
 // runs before the first case, so no pool present now can be this run's. The
 // naming cannot separate this run's pools from a previous run's either: a
 // previous run used the same names, and a failed run leaves exactly those
-// pools behind. So any pool present here is a leftover to remove: a stray
-// applied by hand (config/samples/turnfleet_v1alpha1_turnpool.yaml) or an
-// e2e-* pool an earlier run failed to delete.
+// pools behind. So any pool present here is a leftover to remove. It is either
+// a stray applied by hand (config/samples/turnfleet_v1alpha1_turnpool.yaml) or
+// an e2e-* pool an earlier run failed to delete.
 //
-// The reason is not tidiness. A pool holds a relay address and a port range;
-// a leftover pool bound to the node address the suite's own pool also uses
-// leaves the two sharing one address, which the operator reports as a degraded
-// state, so the suite would fail for a reason that is in that earlier run and
-// not in its own diff. The suite owns KIND_CLUSTER (make kind-up and make
-// kind-down manage it), so every pool on it is the suite's to clear.
+// The reason is not tidiness. A pool holds a relay address and a port range.
+// A leftover pool bound to the node address the suite's own pool also uses
+// leaves the two sharing one address, which the controller reports as a
+// degraded state. The suite would then fail for a reason that is in that
+// earlier run and not in its own diff. The suite owns KIND_CLUSTER (make
+// kind-up and make kind-down manage it), so every pool on it is the suite's to
+// clear.
 func resetPoolState(ctx context.Context) error {
 	return removePools(ctx, "it holds a relay address and a port range the suite's pools would share")
 }
@@ -240,11 +241,11 @@ func resetPoolState(ctx context.Context) error {
 // for them to go.
 //
 // A TURNPool carries a drain finalizer (controller.FinalizerName) that only a
-// running controller removes: a pool deleted while the controller is down
+// running controller removes. A pool deleted while the controller is down
 // (the case here, a leftover from an earlier failed run) would sit in
 // Terminating forever, and anything waiting on it would block. So if a pool is
 // still there after the bounded wait and still carries that finalizer, strip
-// it and delete again, then wait once more. Nothing else removes it.
+// it, delete the pool again, and wait once more. Nothing else removes it.
 func removePools(ctx context.Context, reason string, listOpts ...client.ListOption) error {
 	selected := func(ctx context.Context) (*turnfleetv1alpha1.TURNPoolList, error) {
 		list := &turnfleetv1alpha1.TURNPoolList{}
@@ -319,7 +320,7 @@ func relaySecretRef() *corev1.SecretKeySelector {
 	return ref
 }
 
-// createPool creates a pool and waits until the operator has seen it.
+// createPool creates a pool and waits until the controller has seen it.
 func createPool(t *testing.T, pool *turnfleetv1alpha1.TURNPool) {
 	t.Helper()
 

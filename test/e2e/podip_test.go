@@ -36,10 +36,10 @@ const podIPEventTimeout = 3 * time.Minute
 // publish it.
 //
 // The declared address is a documentation address (RFC 5737), which admission
-// and the reconciler both accept as individually routable: the relay fails
+// and the reconciler both accept as individually routable. The relay fails
 // because the pod does not hold the address, not because the declaration is
 // invalid. The drain finishes because the relay holds no allocation, so the
-// pod is replaced and the cycle repeats, which is why the case waits for each
+// pod is replaced and the cycle repeats. That is why the case waits for each
 // event and checks the invariants on every poll instead of at one instant.
 func TestPodIPRelayWhoseDeclaredAddressThePodCannotHold(t *testing.T) {
 	const (

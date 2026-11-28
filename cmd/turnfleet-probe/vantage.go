@@ -33,9 +33,10 @@ const serviceAccountNamespaceFile = "/var/run/secrets/kubernetes.io/serviceaccou
 // runVantage probes every listener URI the pool publishes and writes the result
 // where the controller reads it.
 //
-// This is the runner half of the delivery path (docs/adr/0015-vantage-result-delivery.md):
-// the same check the controller runs, run from a vantage point the controller
-// cannot occupy, with its outcome published rather than kept in memory.
+// This is the runner half of the delivery path
+// (docs/adr/0015-vantage-result-delivery.md). It runs the same check as the
+// controller, from a vantage point the controller cannot occupy, and publishes
+// the outcome instead of keeping it in memory.
 func runVantage(ctx context.Context, opts *options, stdout, stderr io.Writer) int {
 	secret, err := readSecret(opts)
 	if err != nil {
@@ -149,8 +150,8 @@ func clusterClient() (client.Client, error) {
 
 // publishedURIs reads the listener URIs the pool publishes for its clients.
 //
-// An empty list is not an error: a pool with no ready relay publishes none, and
-// the runner reports that it had nothing to probe rather than pretending the
+// An empty list is not an error: a pool with no ready relay publishes none.
+// The runner reports that it had nothing to probe rather than pretending the
 // pool was reachable.
 func publishedURIs(ctx context.Context, cluster client.Client, namespace, name string) ([]string, error) {
 	configMap := &corev1.ConfigMap{}
@@ -169,18 +170,18 @@ func publishedURIs(ctx context.Context, cluster client.Client, namespace, name s
 
 // probeListener probes one listener URI.
 //
-// The expectation is the address the URI names: from a vantage point that is
-// the only thing that can be asserted without reading the pool's spec, and it
-// is what catches a relay advertising an address clients cannot use.
+// The expectation is the address the URI names. From a vantage point that is
+// the only thing the probe can assert without reading the pool's spec, and it
+// catches a relay that advertises an address clients cannot use.
 func probeListener(ctx context.Context, opts *options, uri, secret string) probe.Result {
 	endpoint, err := probe.ParseURI(uri)
 	if err != nil {
 		return probe.Result{URI: uri, Reason: probe.ReasonURIUnreadable, Message: fmt.Sprintf("unreadable TURN URI in the pool's list: %v", err)}
 	}
 
-	// The credential is issued per probe, as the controller issues it: a pass
+	// The credential is issued per probe, as the controller issues it. A pass
 	// over a large pool can outlive one credential's validity, and a relay that
-	// refuses an expired one would be reported as unreachable.
+	// refuses an expired credential would be reported as unreachable.
 	username, password := probe.Credentials(secret, opts.user, opts.ttl, time.Now())
 
 	return probe.Allocate(ctx, &probe.Config{
@@ -196,7 +197,7 @@ func probeListener(ctx context.Context, opts *options, uri, secret string) probe
 
 // publishResult writes the payload where the controller reads it.
 //
-// The object carries no owner reference on purpose: the runner does not own the
+// The object carries no owner reference on purpose. The runner does not own the
 // pool, and the controller deletes the result when it deletes the pool.
 func publishResult(ctx context.Context, cluster client.Client, namespace, name string, payload *vantage.Payload) error {
 	data, err := payload.Data()

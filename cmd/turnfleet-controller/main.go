@@ -61,43 +61,41 @@ func main() {
 	var secureMetrics bool
 	var enableHTTP2 bool
 	var tlsOpts []func(*tls.Config)
-	flag.StringVar(&metricsAddr, "metrics-bind-address", "0", "The address the metrics endpoint binds to. "+
-		"Use :8443 for HTTPS or :8080 for HTTP, or leave as 0 to disable the metrics service.")
-	flag.StringVar(&probeAddr, "health-probe-bind-address", ":8081", "The address the probe endpoint binds to.")
+	flag.StringVar(&metricsAddr, "metrics-bind-address", "0", "address the metrics endpoint binds to: "+
+		"use :8443 for HTTPS or :8080 for HTTP, or 0 to disable the metrics service")
+	flag.StringVar(&probeAddr, "health-probe-bind-address", ":8081", "address the health probe endpoint binds to")
 	flag.StringVar(&clusterCIDRs, "cluster-cidrs", "",
-		"Comma-separated CIDRs every relay must deny as a peer, in addition to the pool's own deny list. "+
-			"Use it for a cluster service range that is not RFC 1918; the pod CIDRs of the relay nodes are added automatically.")
+		"comma-separated CIDRs every relay must deny as a peer, in addition to the pool's own denylist; "+
+			"use it for a cluster service range that is not RFC 1918 (the pod CIDRs of the relay nodes are added automatically)")
 	flag.StringVar(&relayHelperImage, "relay-helper-image", "",
-		"The image of the init container that decides which node address a relay binds (ADR 23). "+
-			"Leave it empty to use the image of this controller's own pod, which is what a deployed controller wants: "+
-			"the init container runs this binary, so the two have to match.")
+		"image of the init container that decides which node address a relay binds (ADR 23); "+
+			"leave it empty to use the image of this controller's own pod, which suits a deployed controller: "+
+			"the init container runs this binary, so the two have to match")
 	flag.BoolVar(&enableLeaderElection, "leader-elect", false,
-		"Enable leader election for controller manager. "+
-			"Enabling this will ensure there is only one active controller manager.")
+		"run leader election, so that only one controller manager is active at a time")
 	// The defaults are controller-runtime's own, so a manager started without
 	// these flags renews its lease exactly as it did before they existed.
 	flag.DurationVar(&leaseDuration, "leader-elect-lease-duration", 15*time.Second,
-		"How long a standby waits after the last renewal before it takes the lease. "+
-			"Must be longer than --leader-elect-renew-deadline.")
+		"how long a standby waits after the last renewal before it takes the lease; "+
+			"must be longer than --leader-elect-renew-deadline")
 	flag.DurationVar(&renewDeadline, "leader-elect-renew-deadline", 10*time.Second,
-		"How long the leader keeps retrying a failed renewal before it gives up the lease and exits. "+
-			"An API server outage longer than this restarts the controller.")
+		"how long the leader keeps retrying a failed renewal before it gives up the lease and exits; "+
+			"an API server outage longer than this restarts the controller")
 	flag.DurationVar(&retryPeriod, "leader-elect-retry-period", 2*time.Second,
-		"How often the leader renews the lease, and how often a standby tries to take it. "+
-			"Each renewal is one write to the API server.")
+		"how often the leader renews the lease, and how often a standby tries to take it; "+
+			"each renewal is one write to the API server")
 	flag.BoolVar(&secureMetrics, "metrics-secure", true,
-		"If set, the metrics endpoint is served securely via HTTPS. Use --metrics-secure=false to use HTTP instead.")
-	flag.StringVar(&webhookCertPath, "webhook-cert-path", "", "The directory that contains the webhook certificate.")
-	flag.StringVar(&webhookCertName, "webhook-cert-name", "tls.crt", "The name of the webhook certificate file.")
-	flag.StringVar(&webhookCertKey, "webhook-cert-key", "tls.key", "The name of the webhook key file.")
-	flag.IntVar(&webhookPort, "webhook-port", 9443, "Port the webhook server listens on. "+
-		"Defaults to 9443. Set -1 to disable the webhook server.")
+		"serve the metrics endpoint over HTTPS; use --metrics-secure=false for HTTP")
+	flag.StringVar(&webhookCertPath, "webhook-cert-path", "", "directory that holds the webhook certificate")
+	flag.StringVar(&webhookCertName, "webhook-cert-name", "tls.crt", "file name of the webhook certificate")
+	flag.StringVar(&webhookCertKey, "webhook-cert-key", "tls.key", "file name of the webhook key")
+	flag.IntVar(&webhookPort, "webhook-port", 9443, "port the webhook server listens on; -1 disables the webhook server")
 	flag.StringVar(&metricsCertPath, "metrics-cert-path", "",
-		"The directory that contains the metrics server certificate.")
-	flag.StringVar(&metricsCertName, "metrics-cert-name", "tls.crt", "The name of the metrics server certificate file.")
-	flag.StringVar(&metricsCertKey, "metrics-cert-key", "tls.key", "The name of the metrics server key file.")
+		"directory that holds the metrics server certificate")
+	flag.StringVar(&metricsCertName, "metrics-cert-name", "tls.crt", "file name of the metrics server certificate")
+	flag.StringVar(&metricsCertKey, "metrics-cert-key", "tls.key", "file name of the metrics server key")
 	flag.BoolVar(&enableHTTP2, "enable-http2", false,
-		"If set, HTTP/2 will be enabled for the metrics and webhook servers")
+		"serve HTTP/2 on the metrics and webhook servers")
 	opts := zap.Options{
 		Development: true,
 	}
@@ -151,7 +149,7 @@ func main() {
 	if secureMetrics {
 		// FilterProvider is used to protect the metrics endpoint with authn/authz.
 		// These configurations ensure that only authorized users and service accounts
-		// can access the metrics endpoint. The RBAC are configured in 'config/rbac/kustomization.yaml'. More info:
+		// can access the metrics endpoint. The RBAC is configured in 'config/rbac/kustomization.yaml'. More info:
 		// https://pkg.go.dev/sigs.k8s.io/controller-runtime@v0.25.0/pkg/metrics/filters#WithAuthenticationAndAuthorization
 		metricsServerOptions.FilterProvider = filters.WithAuthenticationAndAuthorization
 	}

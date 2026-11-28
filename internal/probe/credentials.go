@@ -46,10 +46,10 @@ const (
 
 // Credentials derives the TURN REST API credential pair for a relay.
 //
-// The username carries the expiry and the password is the base64 HMAC-SHA1 of
-// the username under the shared secret, which is exactly what coturn's
+// The username carries the expiry, and the password is the base64 HMAC-SHA1 of
+// the username under the shared secret. That is exactly what coturn's
 // --use-auth-secret expects and what the credential issuer in front of the pool
-// produces. Deriving it here, from the same secret, is what makes the probe a
+// produces. Deriving the pair here, from the same secret, makes the probe a
 // real check of the pool's auth rather than a port scan.
 func Credentials(secret, user string, ttl time.Duration, now time.Time) (username, password string) {
 	username = strconv.FormatInt(now.Add(ttl).Unix(), 10) + ":" + user

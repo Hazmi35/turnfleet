@@ -20,7 +20,7 @@ import (
 )
 
 // turnClient is a TURN client used to hold allocations, which is how the suite
-// creates the state a relay must protect: a peer that is being served.
+// creates the state a relay must protect: a client whose allocation is in use.
 type turnClient struct {
 	conn   net.PacketConn
 	client *turn.Client

@@ -6,14 +6,14 @@
 //
 // The probe's own result (internal/probe) is one observation of one listener.
 // A runner turns a pass over every listener URI a pool publishes into one
-// Payload and writes it into the pool's vantage ConfigMap; the controller reads
+// Payload and writes it into the pool's vantage ConfigMap. The controller reads
 // that ConfigMap and reports the outcome as a condition. The payload travels
 // between two processes with no shared memory, so it is a versioned JSON
 // document rather than a Go struct passed around.
 //
 // The publisher is deliberately not privileged: it writes a ConfigMap and
-// nothing else. Where the runner runs is the operator's decision and the
-// controller cannot verify it, so nothing here claims the observation came from
+// nothing else. Where the runner runs is the operator's decision, and the
+// controller cannot verify it. So nothing here claims the observation came from
 // outside the cluster; see docs/adr/0015-vantage-result-delivery.md.
 package vantage
 
@@ -138,10 +138,9 @@ func Parse(object metav1.Object, data map[string]string, poolName string) (*Payl
 		return nil, fmt.Errorf("decoding the vantage result in ConfigMap %s/%s: %w",
 			object.GetNamespace(), object.GetName(), err)
 	}
-	// A payload the controller cannot place in time is worse than no payload:
-	// freshness is what keeps an old success from standing in for a current
-	// one, and a result that names another pool would be reported for the
-	// wrong one.
+	// A payload the controller cannot place in time is worse than no payload.
+	// Freshness keeps an old success from standing in for a current one. A
+	// result that names another pool would be reported for the wrong pool.
 	if payload.ObservedAt.IsZero() {
 		return nil, fmt.Errorf("the vantage result in ConfigMap %s/%s has no observation time",
 			object.GetNamespace(), object.GetName())

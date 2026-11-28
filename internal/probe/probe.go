@@ -5,7 +5,7 @@
 //
 // It exists because the failure Turnfleet removes is silent: signalling
 // succeeds, the relay candidate never forms, and every pod looks healthy. A
-// probe that only checks "is the port open" cannot see that, so the probe
+// probe that only checks "is the port open" cannot see that. So the probe
 // allocates for real, using credentials derived from the pool's shared secret,
 // and asserts that the relayed transport address is the one the relay is
 // supposed to own.
@@ -14,10 +14,10 @@
 // turnfleet-probe CLI, so what an operator runs by hand is what the controller
 // trusts.
 //
-// An in-cluster probe proves the relay's configuration and capacity; it cannot
-// prove external reachability (hairpin NAT and firewalls in front of the relay
-// node are invisible from inside). Running turnfleet-probe from outside the
-// cluster is the authoritative check; see docs/capacity-model.md.
+// An in-cluster probe proves the relay's configuration and capacity. It cannot
+// prove external reachability, because hairpin NAT and firewalls in front of
+// the relay node are invisible from inside. Running turnfleet-probe from
+// outside the cluster is the authoritative check; see docs/capacity-model.md.
 package probe
 
 import (
@@ -201,9 +201,8 @@ func Allocate(ctx context.Context, cfg *Config) Result {
 	}
 	// Closing the allocation sends Refresh with lifetime 0, so the probe does
 	// not hold the capacity it is measuring. The release is asynchronous: the
-	// client does not wait for the relay to answer, which is why a relay with a
-	// single free port can still report 508 for the moment the refresh is in
-	// flight.
+	// client does not wait for the relay to answer. That is why a relay with a
+	// single free port can still report 508 while the refresh is in flight.
 	defer func() { _ = alloc.close() }()
 
 	relayed, err := relayedUDPAddr(alloc.localAddr())
@@ -242,7 +241,7 @@ func Allocate(ctx context.Context, cfg *Config) Result {
 
 // allocation is the slice of the pion client's allocation API the probe needs.
 // The udp and tcp allocation types expose the relayed address under different
-// names, and the tcp one is in an internal package, so the probe wraps both
+// names, and the tcp type is in an internal package. So the probe wraps both
 // behind function values instead of naming their types.
 type allocation struct {
 	localAddr func() net.Addr

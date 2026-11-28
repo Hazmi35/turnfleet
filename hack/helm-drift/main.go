@@ -5,10 +5,10 @@
 // that config/ deploys.
 //
 // config/default and config/with-webhook stay the source of truth for what the
-// controller is; the chart installs the same objects. This guard renders both
-// and fails on drift, so a change to config/ that the chart does not follow
-// fails `make ci` instead of leaving a chart that quietly installs something
-// else.
+// controller is, and the chart installs the same objects. This guard renders
+// both and fails on drift. A change to config/ that the chart does not follow
+// then fails `make ci` instead of leaving a chart that quietly installs
+// something else.
 //
 // What it compares, and why it is not a byte diff:
 //
@@ -20,17 +20,17 @@
 //     YAML is wrapped.
 //   - Namespace objects are skipped: kustomize creates the namespace as a
 //     resource, Helm creates it with `--create-namespace`, so the chart has no
-//     Namespace template for the overlay's to match.
-//   - Top-level `metadata.labels` are skipped, and in the label maps that remain
-//     (the pod template's) the installer's keys are skipped:
+//     Namespace template to match the overlay's Namespace object.
+//   - Top-level `metadata.labels` are skipped. In the label maps that remain
+//     (the pod template's), the installer's keys are skipped:
 //     `app.kubernetes.io/managed-by`, `app.kubernetes.io/instance`,
 //     `app.kubernetes.io/version` and `helm.sh/*`. These name the installer and
 //     the release rather than the deployment: kustomize writes
-//     `managed-by: kustomize`, Helm writes the release name, the chart version
-//     and `managed-by: Helm`. Also, config/ itself is inconsistent about which
-//     objects carry labels at all (config/rbac/role.yaml has none,
-//     config/manager/manager.yaml has three, so the chart cannot match it per
-//     object without copying that inconsistency). The labels the cluster acts on
+//     `managed-by: kustomize`, and Helm writes the release name, the chart
+//     version and `managed-by: Helm`. Also, config/ itself is inconsistent about
+//     which objects carry labels at all (config/rbac/role.yaml has none,
+//     config/manager/manager.yaml has three). The chart cannot match that per
+//     object without copying the inconsistency. The labels the cluster acts on
 //     are inside a spec (the Deployment's selector, its pod template and the
 //     Services' selectors), and those are compared in full.
 //   - The empty list placeholders config/ carries (`volumeMounts: []` and
@@ -39,11 +39,11 @@
 //     the cert-manager Issuer's `spec.selfSigned: {}` is.
 //   - `meta.helm.sh/*` annotations, which Helm adds and kustomize does not.
 //
-// The manager's image is rendered from the same value on both sides: config/
+// The manager's image is rendered from the same value on both sides. config/
 // carries `controller:latest`, the builder's placeholder that the Makefile
 // replaces on the cluster after applying it, so the guard renders the chart with
-// that placeholder. The chart's own default image, and the image tag `make
-// helm-install` passes, are covered by the chart's end-to-end install, which
+// that placeholder. The chart's end-to-end install covers the chart's own
+// default image and the image tag `make helm-install` passes. That install
 // builds an image and runs a relay from it.
 package main
 
@@ -391,7 +391,7 @@ func compare(overlay string, deployed, rendered map[string]object) (string, bool
 	return report.String(), false
 }
 
-// diff prints a unified diff of two rendered objects. It shells out to `diff`
+// diff prints a unified diff of two rendered objects. It runs `diff`
 // so the output is the one every reader already knows: the line that changed,
 // with the lines around it.
 func diff(deployed, rendered string) string {

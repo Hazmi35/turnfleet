@@ -4,12 +4,12 @@
 // Command licenses verifies that every module in the build list can be
 // redistributed under the project license, AGPL-3.0-only.
 //
-// It resolves each module's license file from the module cache, classifies it
-// with github.com/google/licensecheck, and fails when a license is on the
-// deny list (copyleft-incompatible or source-available) or cannot be
-// classified at all. Unclassifiable licenses must be reviewed by a human and
-// added to hack/licenses/exceptions.txt with a reason, which keeps the
-// exception scoped to a single module instead of widening the allow list.
+// It resolves each module's license file from the module cache and classifies
+// it with github.com/google/licensecheck. It fails when a license is on the
+// denylist (copyleft-incompatible or source-available) or cannot be
+// classified at all. A human must review an unclassifiable license and add it
+// to hack/licenses/exceptions.txt with a reason. That keeps the exception
+// scoped to a single module instead of widening the allowlist.
 package main
 
 import (
@@ -61,7 +61,7 @@ var deniedLicenses = map[string]string{
 }
 
 // licenseFilePrefixes match candidate license file names case-insensitively:
-// modules ship LICENSE, License, LICENCE, LICENSE.MIT, COPYING and friends.
+// modules ship LICENSE, License, LICENCE, LICENSE.MIT, COPYING and similar.
 //
 //nolint:gochecknoglobals // immutable lookup table
 var licenseFilePrefixes = []string{"license", "licence", "copying", "copyright"}

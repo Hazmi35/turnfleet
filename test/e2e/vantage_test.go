@@ -76,8 +76,8 @@ func TestVantageRunnerInCluster(t *testing.T) {
 	})
 
 	// waitForRelays returns only once the controller's own in-cluster probe has
-	// succeeded, which is the result the vantage point must not be able to hide
-	// behind.
+	// succeeded. A failing vantage result must show through that passing
+	// result, and not be hidden by it.
 	status := waitForRelays(ctx, t, vantagePool, 1)
 	relayStatus := status.Status.Relays[0]
 	if relayStatus.RelayAddress == nil {
@@ -135,7 +135,7 @@ func TestVantageRunnerInCluster(t *testing.T) {
 			"the in-cluster result is what must not mask it", got)
 	}
 	// The vantage failure is reported, and it does not reach into what the
-	// cluster says about the relay: the pool is ready and still usable from
+	// cluster says about the relay. The pool is ready and still usable from
 	// inside, which is exactly the shape of the failure ADR 7 describes.
 	if got := conditionAt(current, controller.ConditionReady); got != metav1.ConditionTrue {
 		t.Errorf("Ready is %s while the relay is healthy in-cluster, want True", got)

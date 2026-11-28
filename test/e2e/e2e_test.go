@@ -262,7 +262,7 @@ func TestSaturationBecomesObservable(t *testing.T) {
 		return conditionTrue(ctx, t, name, controller.ConditionCapacityPressure), nil
 	})
 
-	// The counter the operator publishes must move. It is scoped to the pool, so
+	// The counter the controller publishes must move. It is scoped to the pool, so
 	// a capacity problem at one relay is attributable. The read needs the
 	// controller to be serving metrics over plain HTTP, which is what
 	// `make test-e2e` deploys; a chart install serves them securely and the
@@ -377,8 +377,8 @@ func TestScaleDownDrainsRelayWithAnActiveAllocation(t *testing.T) {
 	release := holdAllocation(t, doomedAddress, doomedPort)
 	allocated := probeRelay(t, doomedAddress, doomedPort, doomedRange)
 	if allocated.Succeeded {
-		// The probe allocated a port as well; release it immediately so the
-		// allocation count comes back down.
+		// The probe allocated a port as well. It releases that port when it
+		// returns, so the allocation count comes back down.
 		t.Log("probe allocated on the doomed relay; the held allocation is what matters")
 	}
 
@@ -418,8 +418,8 @@ func TestScaleDownDrainsRelayWithAnActiveAllocation(t *testing.T) {
 	}
 }
 
-// TestProbeCLIFromTheHost covers the operator-facing tool: the same check the
-// controller runs, from outside the cluster, with JSON it can be parsed from.
+// TestProbeCLIFromTheHost covers the CLI an operator runs: the same check the
+// controller runs, from outside the cluster, with JSON that a script can parse.
 func TestProbeCLIFromTheHost(t *testing.T) {
 	const name = "e2e-probe-cli"
 
@@ -618,7 +618,7 @@ func holdAllocation(t *testing.T, address string, port int32) func() {
 	}
 }
 
-// controllerMetrics reads the operator's own metrics through the API server's
+// controllerMetrics reads the controller's own metrics through the API server's
 // service proxy.
 //
 // The suite runs on the host and a kind pod address is not routable from there,
@@ -627,14 +627,14 @@ func holdAllocation(t *testing.T, address string, port int32) func() {
 // request, no port-forward, no long-lived process.
 //
 // The scheme is read from the running Deployment, not assumed. Metrics are
-// secure by default: `-metrics-secure` defaults to true in the manager
-// (config/manager sets nothing, and the chart only emits
-// `--metrics-secure=false` when `metrics.secure` is false), and a secure
-// endpoint cannot be read through the proxy at all, because the metrics server
-// authenticates its caller while the proxy forwards no credential. Assuming
-// `http:` is what turned a suite pointed at a chart install into
-// `Error from server (BadRequest): the server rejected our request for an
-// unknown reason` with nothing naming the cause (REPORT.md §4 row 18).
+// secure by default: `-metrics-secure` defaults to true in the manager.
+// config/manager sets nothing, and the chart only emits `--metrics-secure=false`
+// when `metrics.secure` is false. A secure endpoint cannot be read through the
+// proxy at all, because the metrics server authenticates its caller while the
+// proxy forwards no credential. Assuming `http:` is what turned a suite pointed
+// at a chart install into `Error from server (BadRequest): the server rejected
+// our request for an unknown reason`, with nothing naming the cause
+// (REPORT.md §4 row 18).
 func controllerMetrics(ctx context.Context, t *testing.T) string {
 	t.Helper()
 
@@ -657,19 +657,19 @@ func controllerMetricsScheme(ctx context.Context, t *testing.T) string {
 }
 
 // requireReadableMetrics skips when the controller on this cluster serves its
-// metrics over HTTPS, which the API server's service proxy cannot read: the
+// metrics over HTTPS, which the API server's service proxy cannot read. The
 // metrics server authenticates and authorizes its caller (controller-runtime's
-// default for a secure endpoint) and the proxy forwards no credential.
+// default for a secure endpoint), and the proxy forwards no credential.
 //
-// It is what makes the two e2e targets independent in either order. The chart
-// step installs the chart, whose metrics are secure by default; a suite run
-// afterwards says why it cannot check the counter instead of failing on a
+// It makes the two e2e targets independent in either order. The chart step
+// installs the chart, whose metrics are secure by default. A suite run
+// afterwards says why it cannot check the counter, instead of failing on a
 // BadRequest that names nothing. Where the assertion is possible (`make
 // test-e2e`, which deploys config/e2e), nothing is skipped.
 func requireReadableMetrics(ctx context.Context, t *testing.T) {
 	t.Helper()
 
 	if scheme := controllerMetricsScheme(ctx, t); scheme != "http" {
-		t.Skipf("the controller on this cluster serves metrics over %s, and the API server's service proxy has no credential for a secure metrics endpoint, so this assertion cannot run here. `make test-e2e` deploys config/e2e, which serves plain HTTP for exactly this read.", scheme)
+		t.Skipf("the controller on this cluster serves metrics over %s. The API server's service proxy has no credential for a secure metrics endpoint, so this assertion cannot run here. `make test-e2e` deploys config/e2e, which serves plain HTTP for this read.", scheme)
 	}
 }
