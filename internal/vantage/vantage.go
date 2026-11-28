@@ -8,8 +8,8 @@
 // A runner turns a pass over every listener URI a pool publishes into one
 // Payload and writes it into the pool's vantage ConfigMap. The controller reads
 // that ConfigMap and reports the outcome as a condition. The payload travels
-// between two processes with no shared memory, so it is a versioned JSON
-// document rather than a Go struct passed around.
+// between two processes with no shared memory, so it is a JSON document rather
+// than a Go struct passed around.
 //
 // The publisher is deliberately not privileged: it writes a ConfigMap and
 // nothing else. Where the runner runs is the operator's decision, and the

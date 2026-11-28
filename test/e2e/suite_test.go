@@ -324,7 +324,8 @@ func relaySecretRef() *corev1.SecretKeySelector {
 	return ref
 }
 
-// createPool creates a pool and waits until the controller has seen it.
+// createPool fills in the suite's defaults, creates the pool and deletes it
+// when the test ends.
 func createPool(t *testing.T, pool *turnfleetv1alpha1.TURNPool) {
 	t.Helper()
 

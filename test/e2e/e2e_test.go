@@ -635,8 +635,7 @@ func holdAllocation(t *testing.T, address string, port int32) func() {
 // proxy, because the metrics server authenticates its caller while the
 // proxy forwards no credential. Assuming `http:` made a suite pointed at a
 // chart install fail with `Error from server (BadRequest): the server rejected
-// our request for an unknown reason`. Nothing in that error named the cause
-// (REPORT.md §4 row 18).
+// our request for an unknown reason`. Nothing in that error named the cause.
 func controllerMetrics(ctx context.Context, t *testing.T) string {
 	t.Helper()
 
