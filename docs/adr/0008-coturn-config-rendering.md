@@ -50,7 +50,7 @@ read-only, and coturn is started with `-c /etc/turnfleet/turnserver.conf`.
     rendered; the CLI is off by default.
   * **TCP relay endpoints are allocated from `--min-port`/`--max-port` too**
     (`turnports_create` builds the UDP and TCP port maps from the same bounds),
-    so `--no-tcp-relay` is *not* rendered: TCP relays stay available for clients
+    so `--no-tcp-relay` is not rendered: TCP relays stay available for clients
     that need them and still count against the pool's capacity. Verified by
     allocating over TCP against the pinned image and observing a relayed port
     inside the configured range.
@@ -79,7 +79,7 @@ read-only, and coturn is started with `-c /etc/turnfleet/turnserver.conf`.
   arbitrary specs never produce overlapping port ranges and never panic.
 
 `spec.dataplane.extraArgs` exists as an escape hatch. Its entries are appended
-verbatim, are part of the hash, and are **not** validated against the pinned
+verbatim, are part of the hash, and are not validated against the pinned
 image. That is a documented, deliberate hole for operators who need a flag the
 CRD does not model.
 

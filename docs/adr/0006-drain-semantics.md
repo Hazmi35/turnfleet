@@ -9,7 +9,7 @@ A relay holds allocations that are invisible to Kubernetes. Deleting the pod
 tears every allocation down at once. Peers keep sending to a relayed transport
 address that no longer exists, and the client only discovers this on its next
 consent refresh. A pool that is scaled down, rolled or deleted must therefore
-stop handing out its relays **before** it stops serving them.
+stop handing out its relays before it stops serving them.
 
 ## Decision
 
@@ -59,7 +59,7 @@ writes the status and the ConfigMap. The pod is deleted in a later pass.
 * `spec.drainTimeout` (default 30s) bounds the wait and is part of the rollout
   latency budget. It is a `metav1.Duration`, not a bare integer, so the unit is
   in the manifest.
-* The e2e suite proves the ordering: with an active allocation on a relay that
-  starts draining, the relay leaves `turnURIs` while its pod still exists. The
-  pod is deleted only after the allocation is released (or
-  `drainTimeout` expires).
+* The e2e suite proves the ordering. A relay holds an active allocation and
+  starts draining. The relay then leaves `turnURIs` while its pod still exists.
+  The pod is deleted only after the allocation is released (or `drainTimeout`
+  expires).

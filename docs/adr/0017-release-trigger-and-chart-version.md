@@ -8,7 +8,7 @@
 The pipeline used to start on a tag push. `.github/workflows/image.yaml` and
 `.github/workflows/release.yaml` both listened for `push: tags: ["v*"]`. So
 pushing a tag built the images, signed them, attached an SBOM and provenance and
-wrote the release body. That made the release an *output* of a git act. The tag
+wrote the release body. That made the release an output of a git act. The tag
 was the input, and the workflow created the release it then wrote the notes for.
 A tag pushed for any other reason (a marker, a rehearsal, a mistake) started the
 whole thing. A tag whose build failed left a release behind anyway.

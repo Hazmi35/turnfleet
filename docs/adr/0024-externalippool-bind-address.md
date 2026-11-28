@@ -65,7 +65,7 @@ must be:
 * not unspecified, loopback, link-local or multicast, the set that
   `relay.IndividuallyRoutable` refuses for a `PodIP` address (CEL:
   `isGlobalUnicast`). A private address is the expected value and is allowed;
-* different from `address`. An equal value is **rejected, not normalised**. The
+* different from `address`. An equal value is rejected, not normalised. The
   spec would have two spellings of "the node holds this address", and the API
   has one, which is to leave `bindAddress` out. A webhook that rewrites it would
   also make the stored spec differ from the manifest the author applied;

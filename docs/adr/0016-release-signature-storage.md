@@ -12,7 +12,7 @@ name are cosign's: `cosign verify` and `cosign verify-attestation --type
 slsaprovenance`.
 
 Keyless signing (OIDC/Fulcio) is the default the issue asks for, so the
-repository holds no key. That leaves a decision the issue does not make: *where*
+repository holds no key. That leaves a decision the issue does not make: where
 a signature and its attestations are stored, and therefore which cosign a
 consumer needs.
 
@@ -41,7 +41,7 @@ sigstore/cosign#4641 reported.
 
 ## Decision
 
-The release signs and attests through cosign's **tag-based storage**, so the
+The release signs and attests through cosign's tag-based storage, so the
 pinned cosign is the v2 line (`v2.6.5`, released 2026-08-06; the installer's own
 floor is v2.6.0). The pin is held on purpose. Moving to cosign v3 starts with
 ghcr.io serving the Referrers API, and it is a deliberate change, not a version

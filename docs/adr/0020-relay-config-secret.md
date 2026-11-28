@@ -3,7 +3,7 @@
 * Status: accepted
 * Date: 2026-10-15
 * Supersedes [0008](0008-coturn-config-rendering.md) on the object the
-  configuration is stored in. Everything 0008 decides about *what* is rendered
+  configuration is stored in. Everything 0008 decides about what is rendered
   (the flags, the golden files, the help-text check) stands.
 
 ## Context

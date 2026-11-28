@@ -21,7 +21,7 @@ The renderer enables coturn's own Prometheus endpoint
 pinned image's `turnserver --help`). The controller scrapes
 `http://<relay pod IP>:9641/metrics` from inside the cluster.
 
-* `turn_total_allocations{type="UDP|TCP|TLS"}` is a **gauge** of the current
+* `turn_total_allocations{type="UDP|TCP|TLS"}` is a gauge of the current
   allocation count per socket type. It is registered as
   `prom_gauge_new("turn_total_allocations", "Represents current allocations
   number", ...)` in `src/apps/relay/prom_server.c` of the pinned tag, and the
@@ -32,12 +32,13 @@ pinned image's `turnserver --help`). The controller scrapes
   from the same configured range (see ADR 8).
 * `spec.relayPortRange` gives `turnfleet_relay_ports_total` (the slice a relay
   owns, not the configured range of the pool).
-* coturn exposes **no per-error-code allocation failure counters**, so
+* coturn exposes no per-error-code allocation failure counters, so
   `turnfleet_allocation_failures_total{code}` is derived from the probe. Every
   probe performs a real `Allocate` and records the TURN error code it observes.
-  It calls out `508 Insufficient Capacity` because that is the saturation
-  signal. This is the same code path the e2e saturation test asserts on.
-* Metrics labels are limited to `namespace`, `pool` and `relay`. Client
+  The `508 Insufficient Capacity` code matters most, because it is the
+  saturation signal. This is the same code path the e2e saturation test asserts
+  on.
+* Metric labels are limited to `namespace`, `pool` and `relay`. Client
   addresses and usernames are never labels: they are unbounded and private.
 
 Scrape failures are not fatal. A relay whose metrics endpoint cannot be reached

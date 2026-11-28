@@ -43,8 +43,8 @@ reconcile.
   operator can inspect: `kubectl get configmap demo-vantage -o yaml` is the
   entire published result, in the same shape the probe CLI prints. It holds the
   payload under `vantage.json` and carries `app.kubernetes.io/component:
-  vantage` and `app.kubernetes.io/instance: <pool>`. It has **no owner
-  reference**: the runner does not own the pool, and the controller does not own
+  vantage` and `app.kubernetes.io/instance: <pool>`. It has no owner
+  reference: the runner does not own the pool, and the controller does not own
   the runner. The controller deletes the result when it removes its finalizer.
 
 **The payload** (`internal/vantage`) is the pool name, the observation time and
@@ -115,7 +115,7 @@ be given the value out of band.
   network with its own filtering. The published result is inspectable and the
   condition says when it was observed, which is all the controller can offer.
 * Until a runner runs outside the cluster's network, the external reachability
-  property ADR 7 makes authoritative is *not* demonstrated by anything in this
+  property ADR 7 makes authoritative is not demonstrated by anything in this
   repository: `config/vantage/runner.yaml` runs in a pod, and
   `TestVantageRunnerInCluster` proves the delivery path, not the vantage point.
   Demonstrating it needs a machine outside the cluster, routable relay

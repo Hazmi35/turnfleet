@@ -19,7 +19,7 @@ the repository would have three results:
 
 ## Decision
 
-The data plane is the upstream `coturn/coturn` image, pinned by tag **and**
+The data plane is the upstream `coturn/coturn` image, pinned by both tag and
 digest:
 
 ```
@@ -33,8 +33,8 @@ small set of flags verified against that exact image.
 
 `spec.dataplane.image` must be a digest-pinned reference. The field is required
 and has no default, and the validating webhook rejects an empty or tag-only
-image. A pool therefore always names the image it runs, and can never silently
-float to a new relay version.
+image. A pool therefore always names the image it runs, and can never change
+silently to a new relay version.
 
 ## Consequences
 

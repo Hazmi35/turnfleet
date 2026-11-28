@@ -19,7 +19,7 @@ and serves no peer. Pod addresses, on the other hand, can be public there.
 Cilium can allocate pod IPs from a public prefix. A Multus secondary interface
 (`azure-ipam`, SR-IOV, macvlan) can hand the pod an address with its own IPAM.
 
-What such a relay needs is its **own** address, held by the pod rather than by
+What such a relay needs is its own address, held by the pod rather than by
 the node. No Service and no load balancer may be in the path. A load balancer in
 front of one public address is the shape this project removes (ADR 1, ADR 3,
 ADR 4).
@@ -31,7 +31,7 @@ pool, in a pod with `hostNetwork: false`. The relay binds and advertises the
 address the pod itself holds.
 
 **Where the address comes from.** The operator declares the reserved addresses
-**on the relay node**, in the annotation
+on the relay node, in the annotation
 
 ```
 turnfleet.hzmi.dev/relay-pod-addresses: "203.0.113.21/24, 203.0.113.22/24"
@@ -112,7 +112,7 @@ What the mode forbids:
 * Addresses that cannot work at all: unspecified, loopback, link-local unicast
   and multicast. A peer could not reach them even with every firewall open. A
   private address (RFC 1918), a carrier-grade NAT address (RFC 6598) or an IPv6
-  unique local address (RFC 4193) is **not** refused. Whether the peers route it
+  unique local address (RFC 4193) is not refused. Whether the peers route it
   is the operator's judgement. A hub-and-spoke cluster whose pod CIDR is peered
   while the node subnet is not routes one. The external vantage point (ADR 7) is
   what proves it.

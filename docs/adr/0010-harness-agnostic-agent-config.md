@@ -27,7 +27,7 @@ kind-turnfleet") that is enforced in exactly one harness.
 
 ## Decision
 
-Separate the *policy* from the *wiring*.
+Separate the policy from the wiring.
 
 **Canonical content, harness-neutral.**
 
@@ -57,7 +57,7 @@ Separate the *policy* from the *wiring*.
 * Decision-time aliases are symlinks, because a harness only discovers its own
   directory: `.claude/skills/<name>/SKILL.md` and
   `.claude/agents/<name>.md`/`.omp/agents/<name>.md` point into `.agents/`.
-  Aliasing the `SKILL.md` *file* rather than the skill *directory* keeps every
+  Aliasing the `SKILL.md` file rather than the skill directory keeps every
   `skills/` entry a real directory. A `readdir`-based loader with an
   `isDirectory()` filter needs to see that. `hack/verify-harness-links.sh` is
   part of `make verify`. It fails on a missing alias, a redirected one, a

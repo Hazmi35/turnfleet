@@ -55,7 +55,7 @@ watches; `AddressConflict` is the specific cause. Status stays derived: nothing
 about another pool is cached, and no spec field carries the answer.
 
 **The other pool has to be woken.** The pool that has to clear its condition is
-the one that did *not* change. The reconciler therefore watches TURNPools. The
+the one that did not change. The reconciler therefore watches TURNPools. The
 map function enqueues every pool holding a relay on one of the changed pool's
 addresses. controller-runtime maps both the old and the new object of an
 update, so the peers a pool just left are enqueued too. The predicate passes for

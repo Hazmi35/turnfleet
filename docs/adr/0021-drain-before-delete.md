@@ -4,7 +4,7 @@
 * Date: 2026-10-16
 * Refines [0006](0006-drain-semantics.md) on the ordering between a relay
   leaving `turnURIs` and its pod being deleted. Everything 0006 decides about
-  *why* a relay is drained, and about the wait, stands.
+  why a relay is drained, and about the wait, stands.
 
 ## Context
 
@@ -18,7 +18,7 @@ relay whose drain is complete, create the pods that should exist. Two
 properties ADR 6 relies on did not follow from that shape.
 
 * The delete loop asked whether a relay has to go and whether its drain is
-  complete, never whether its drain was *recorded*. `drainComplete` answers yes
+  complete, never whether its drain was recorded. `drainComplete` answers yes
   for a pod that is not running, and for a relay holding no allocation. An idle
   relay was therefore deleted in the pass that recorded its drain. The loop had
   no per-pass limit, so every idle relay of the pool went in that one pass.

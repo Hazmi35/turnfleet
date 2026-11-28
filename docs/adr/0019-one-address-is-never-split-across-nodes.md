@@ -42,7 +42,7 @@ approach in `docs/capacity-model.md`.
   (ADR 3). It must preserve the relayed port. It must cover both address
   families. None of the products below does all four, and one that did would
   reopen this decision.
-* ADR 3's claim that a port-range load balancer would be wrong *because* L4
+* ADR 3's claim that a port-range load balancer would be wrong because L4
   load balancers hash the 5-tuple was too strong. The correction is recorded
   there.
 

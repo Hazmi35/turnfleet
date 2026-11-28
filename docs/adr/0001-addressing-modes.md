@@ -32,7 +32,7 @@ arrive at the process directly, without a load balancer.
 ## Decision
 
 Relays run with `hostNetwork: true` on nodes labelled
-`turnfleet.hzmi.dev/relay-node=true`, and bind both their listener ports and
+`turnfleet.hzmi.dev/relay-node=true`. They bind both their listener ports and
 their relay port range on a node address. A relay is identified by
 `(relayAddress, portRange)`, which is stable across restarts and controller
 failover. Four addressing modes decide how many relays a node runs and where
@@ -44,7 +44,7 @@ needs the host's network.
 | Mode | Relays per node | Relay address | Capacity per node |
 | --- | --- | --- | --- |
 | `HostNetwork` | exactly one (required anti-affinity) | the node's `ExternalIP`, or the `turnfleet.hzmi.dev/relay-address` annotation | the whole configured range |
-| `PartitionedIP` | `addressing.partitionedIP.relaysPerNode` | the node address, shared | still one IP's port space: the configured range is split into disjoint slices, so **adding relays per node does not add ports on that node** |
+| `PartitionedIP` | `addressing.partitionedIP.relaysPerNode` | the node address, shared | still one IP's port space: the configured range is split into disjoint slices, so adding relays per node does not add ports on that node |
 | `ExternalIPPool` | one per address in `addressing.externalIPPool.addresses` | the declared secondary address, one per relay | addresses × the whole range |
 | `PodIP` | one per address declared on the node in `turnfleet.hzmi.dev/relay-pod-addresses` | the address the pod itself holds, on the default network or on a Multus attachment (`addressing.podIP.attachmentRef`) | addresses × the whole range |
 
@@ -56,8 +56,8 @@ address. See ADR 13 and `docs/capacity-model.md`.
 
 `PartitionedIP` exists because several processes can share one IP, as long as
 each one owns a disjoint range and receives that range's traffic. It raises
-*concurrency* (more processes, more CPU) but not capacity, and the controller
-says so in the status: `portsTotal` sums the slices, and
+concurrency (more processes, more CPU) but not capacity. The controller says
+so in the status, because `portsTotal` sums the slices. The document
 `docs/capacity-model.md` states that the sum is bounded by one IP's port space.
 Total port space per pool is `relays × slice`, and the slices never overlap.
 
@@ -77,11 +77,11 @@ name.
 * `HostNetwork` capacity scales linearly with the number of labelled nodes,
   which is the intended way to scale the pool. `PartitionedIP` is for
   under-provisioned nodes that cannot be added to, not for scaling.
-* Two relays in one pool can only share a relay address in `PartitionedIP`
+* Two relays in one pool can share a relay address only in `PartitionedIP`
   mode, where the port slices are disjoint by construction. Overlap between
-  *different* pools cannot be validated by an admission webhook, because it
+  different pools cannot be validated by an admission webhook, because it
   cannot see other TURNPools' addresses atomically. The reconciler therefore
-  compares the identities that pools hold and reports every overlap as a
-  condition on the pools involved: see
+  compares the identities that pools hold. It reports every overlap as a
+  condition on the pools involved. See
   `docs/adr/0012-cross-pool-address-conflict.md`. Admission itself is
   unchanged.

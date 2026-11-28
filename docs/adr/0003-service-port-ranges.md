@@ -14,9 +14,9 @@ silent.
 (`k8s.io/api@v0.37.1`, `core/v1/types.go`), `ServicePort` has a single
 `int32 port` and an optional `NodePort`. There is no `endPort` field. Port
 ranges exist in Kubernetes only in NetworkPolicy
-(`NetworkPolicyPort.EndPort`, KEP-2079). Expressing a 16k-port relay range as a
-Service therefore means 16k `ServicePort` entries. That is beyond the object
-size limits, and the Service is still load balanced per flow.
+(`NetworkPolicyPort.EndPort`, KEP-2079). Expressing a 16,000-port relay range
+as a Service therefore means 16,000 `ServicePort` entries. That is beyond the
+object size limits, and the Service is still load balanced per flow.
 
 **Cloud load balancers are per-port or single-range at best.**
 
@@ -31,13 +31,12 @@ size limits, and the Service is still load balanced per flow.
   not per `(address, port)` pair.
   (<https://docs.cloud.google.com/compute/docs/reference/rest/v1/forwardingRules>)
 
-**And even a perfect port-range load balancer would be wrong**, because the
-load balancing decision must be `(relay IP, relay port) → relay process`. L4
-load balancers hash on the whole 5-tuple instead. Peer-originated packets
-arrive from an arbitrary source address:port, so they would be sprayed across
-relays.
+**Even a perfect port-range load balancer would be wrong.** The load balancing
+decision must be `(relay IP, relay port) → relay process`. L4 load balancers
+hash on the whole 5-tuple instead. Peer-originated packets arrive from an
+arbitrary source address:port, so they would be sprayed across relays.
 
-*(Corrected by ADR 19.)* The 5-tuple hashing above is the common L4 design, not
+(Corrected by ADR 19.) The 5-tuple hashing above is the common L4 design, not
 the only one. A GCP forwarding rule can front one port range per backend
 service, and Global Accelerator custom routing keys on the destination port
 alone. The durable reasons to keep a load balancer out of the relay data path

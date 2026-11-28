@@ -10,7 +10,7 @@ slice of the pool's relay port range. The relay port range is handled: the
 planner partitions it and the webhook rejects a pool whose range cannot be
 split.
 
-The *listener* ports were not. `spec.listeners[].port` is one port per pool
+The listener ports were not. `spec.listeners[].port` is one port per pool
 (3478, say), and a listening socket can only be bound once per address. If two
 relays on one address both ask coturn to bind `3478`, the second one fails to
 start. The pool would then report relays that exist on paper while serving only
@@ -29,13 +29,13 @@ and nothing changes.
 The same offset applies to coturn's metrics port
 (`Relay.MetricsPort()`): two relays on one node address cannot both bind 9641.
 The Kubernetes scheduler also treats the ports a `hostNetwork` pod declares as
-host ports. A second partitioned relay would therefore not even be *scheduled*
+host ports. A second partitioned relay would therefore not even be scheduled
 while the first one held 9641. That failure mode is worth naming: the pod sat
 `Pending` with "didn't have free ports for the requested pod ports" while
 everything else looked fine.
 
-Clients never see this: they are handed the URI of a specific relay
-(`turn:203.0.113.10:3479?transport=udp`), so the offset is an implementation
+Clients never see this, because they are handed the URI of a specific relay
+(`turn:203.0.113.10:3479?transport=udp`). The offset is an implementation
 detail of sharing an address. The webhook rejects a pool whose listener port
 span (`port` .. `port + relaysPerNode - 1`) intersects `relayPortRange`, or
 runs past 65535. That check is the other half of keeping listeners and
@@ -43,7 +43,7 @@ allocations from colliding.
 
 ## Consequences
 
-* `PartitionedIP` actually works: every relay binds its own listening port and
+* `PartitionedIP` now works: every relay binds its own listening port and
   the first relay to start no longer starves the rest.
 * The pool's listener ports occupy `relaysPerNode` consecutive ports per
   address. That is a bounded, declared cost, and the validation rule names it.

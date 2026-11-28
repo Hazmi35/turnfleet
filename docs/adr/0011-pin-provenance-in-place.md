@@ -26,7 +26,7 @@ in a table is worse than no table, because it reads as verified.
 
 The tables also carried almost no information the manifests lacked. What could
 not be recovered from the tree was small and prose-shaped: which pins are
-deliberately *held* and why.
+deliberately held and why.
 
 ## Decision
 

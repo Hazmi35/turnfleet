@@ -6,7 +6,7 @@
 ## Context
 
 Relay listeners (UDP/TCP 3478, TLS 5349 by default) are single, well-known
-ports, so unlike the relay range they *can* be expressed as Service ports. The
+ports, so unlike the relay range they can be expressed as Service ports. The
 question is whether they should be.
 
 A client authenticates against the listener, then receives an allocation and a
@@ -28,14 +28,15 @@ The rendering rules that follow from this:
 * `spec.listeners[].port` is per relay and must not fall inside
   `spec.relayPortRange`. The validating webhook rejects it, because binding a
   listener inside the relay range means the first allocation can fail to bind.
-* Listener ports are unique within a pool, and the same port is reused on every
+* Listener ports are unique within a pool. The same port is reused on every
   relay (`name` + `protocol` identifies a listener, not an address).
 * TLS listeners reference a Secret in the pool's namespace
   (`tlsSecretRef`), which is mounted into the relay pod and read by coturn when
   it starts. The pod's `turnfleet.hzmi.dev/config-hash` covers the rendered
   configuration, the image, the resources, the placement and the content of that
   Secret. Rotating a serving certificate therefore rolls the relays one at a
-  time with drain, the way any other change to what a relay runs does.
+  time with drain. Any other change to what a relay runs rolls them the same
+  way.
 
 ## Consequences
 
