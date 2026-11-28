@@ -21,13 +21,13 @@ Wiring lives with each harness and is deliberately thin:
 | Claude Code | `.claude/hooks/*.sh` translate Claude's stdin JSON into these arguments, and its verdict into `permissionDecision`/exit 2. `.claude/settings.json` holds the permission lists, which are Claude-specific by nature. |
 | omp | `.omp/hooks/pre/guard-bash.ts` and `.omp/hooks/post/format-go.ts` call the same scripts from `tool_call` and `tool_result`. |
 
-omp has a `session_stop` event that could host the finish gate, but its handlers
-are cancelled after a fixed 30-second budget (only
-`extensionHandlers.toolCallTimeoutMs` is configurable) while `make verify-fast`
-rebuilds the pinned linter and runs it, about 46s here. Wiring it there would
-either stall every turn or be cancelled mid-build, so the finish gate stays
-Claude Code's, and omp sessions rely on `AGENTS.md` telling the agent to run
-`make ci`.
+omp has a `session_stop` event that could host the finish gate. Its handlers are
+cancelled after a fixed 30-second budget (only
+`extensionHandlers.toolCallTimeoutMs` is configurable). `make verify-fast`
+rebuilds the pinned linter and runs it, which takes about 46s here. Wiring it
+there would either stall every turn or be cancelled mid-build. The finish gate
+therefore stays Claude Code's, and omp sessions rely on `AGENTS.md` telling the
+agent to run `make ci`.
 
 Shared content that is not executable lives in `.agents/`: the skills
 (`.agents/skills/<name>/SKILL.md`) and the `api-reviewer` subagent definition

@@ -2,7 +2,7 @@
 
 How the engineering skills should use this repo's domain documentation when exploring the codebase.
 
-This is a **single-context** repo: one vocabulary and one ADR series for the whole module. There is no `GLOSSARY-MAP.md` and no per-package `GLOSSARY.md`; do not create one. If you want a per-context glossary, that is a signal: the concept belongs in the shared vocabulary instead.
+This is a single-context repo: one vocabulary and one ADR series for the whole module. There is no `GLOSSARY-MAP.md` and no per-package `GLOSSARY.md`; do not create one. If you want a per-context glossary, that is a signal: the concept belongs in the shared vocabulary instead.
 
 ## Before exploring, read these
 
@@ -11,7 +11,7 @@ This is a **single-context** repo: one vocabulary and one ADR series for the who
 
 `docs/api.md` is generated from the API markers. Read it, never hand-edit it (same rule as `AGENTS.md` → `Never`).
 
-If any of these files don't exist, **proceed silently**. Don't flag their absence; don't suggest creating them upfront. The `/domain-modeling` skill creates them lazily when terms or decisions actually get resolved.
+If any of these files don't exist, proceed silently. Don't flag their absence; don't suggest creating them upfront. The `/domain-modeling` skill creates them lazily when terms or decisions actually get resolved.
 
 ## File structure
 
@@ -32,9 +32,9 @@ If any of these files don't exist, **proceed silently**. Don't flag their absenc
 
 ## Use the glossary's vocabulary
 
-When your output names a domain concept (in an issue title, a refactor proposal, a hypothesis, a test name), use the term as defined in the glossary. The glossary is deliberately narrow: **Relay** (never "instance", "replica" or "server"), **Pool**, **Allocation**, **Relay address**, **Relay node**, **Draining**. Each alternative is avoided for a reason, and that drift is what the section exists to prevent.
+When your output names a domain concept, use the term as defined in the glossary. That covers an issue title, a refactor proposal, a hypothesis and a test name. The glossary is deliberately narrow: Relay (never "instance", "replica" or "server"), Pool, Allocation, Relay address, Relay node, Draining. Each alternative is avoided for a reason, and that drift is what the section exists to prevent.
 
-If the concept you need isn't in the glossary yet, that's a signal: either you're inventing language the project doesn't use (reconsider) or there's a real gap (note it for `/domain-modeling`).
+If the concept you need isn't in the glossary yet, that's a signal. Either you're inventing language the project doesn't use (reconsider), or there's a real gap (note it for `/domain-modeling`).
 
 ## Flag ADR conflicts
 

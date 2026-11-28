@@ -12,7 +12,8 @@ Files the end-to-end suite and the kind cluster need but cannot express in Go.
 
 The kind cluster itself is described in `hack/kind-config.yaml`: one control
 plane and three workers labelled `turnfleet.hzmi.dev/relay-node=true`. That
-label is what makes them candidates for relays. `make kind-up` then installs
-the reference CNI plugins the node image lacks (`macvlan` and `static`, from
-the pinned `containernetworking/plugins` release) into every node, and Multus,
-so a local cluster and the CI cluster are the same.
+label is what makes them candidates for relays. `make kind-up` then installs two
+things into every node. The first is the reference container network interface
+(CNI) plugins the node image lacks (`macvlan` and `static`, from the pinned
+`containernetworking/plugins` release). The second is Multus. A local cluster
+and the CI cluster are therefore the same.

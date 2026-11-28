@@ -1,13 +1,13 @@
 # Turnfleet
 
 Turnfleet is a Kubernetes operator that runs
-[coturn](https://github.com/coturn/coturn) as a fleet of TURN relays. Every
-relay gets its own public relay identity: one address plus one disjoint port
-range. A peer is handed the address the relay holds, so no load balancer sits in
-the relay data path. A `TURNPool` declares the realm and shared secret, the
-listeners, the relay port range and an addressing mode, and the operator places
-the relays, renders a coturn configuration for each of them and reports what
-they serve.
+[coturn](https://github.com/coturn/coturn) as a fleet of TURN (Traversal Using
+Relays around NAT) relays. Every relay gets its own public relay identity: one
+address plus one disjoint port range. A peer is handed the address the relay
+holds, so no load balancer sits in the relay data path. A `TURNPool` declares
+the realm and shared secret, the listeners, the relay port range and an
+addressing mode. The controller places the relays, renders a coturn
+configuration for each of them and reports what they serve.
 
 What a pool gives you:
 
@@ -25,7 +25,7 @@ What a pool gives you:
 
 ## Why not replicas behind a Service
 
-The common TURN deployment is N relay replicas behind one load-balanced public
+The common TURN deployment is N relays behind one load-balanced public
 IP. You cannot build it out of the stock parts. A TURN allocation is a public
 `(IP, port)` pair, and peer traffic sent to that pair must reach the exact
 process holding the allocation. Peer packets carry nothing that names the
@@ -43,22 +43,24 @@ flowchart LR
 ```
 
 A `ServicePort` carries a single `port` and no range, so a relay range would
-need one entry per port, and cloud L4 load balancers are per-port or
-single-range and balance per flow. Neither expresses a range in which every
-port maps to its own backend, which is what makes the shape impossible to
-assemble from the products on hand. The failure is silent, because every pod
-stays healthy.
+need one entry per port. Cloud L4 load balancers are per-port or single-range,
+and they balance per flow. Neither expresses a range in which every port maps
+to its own backend, so the shape cannot be built from stock products. The
+failure is silent, because every pod stays healthy.
 
-Turnfleet removes the load balancer instead: one relay per public address, each
-owning a disjoint port range, so a packet sent to `(address, port)` reaches the
-one process that owns that port, delivered by the kernel on the node that binds
-the address. A purpose-built forwarder that reads the destination port and
-steers each one to its owning relay is possible, and operators run per-pod port
-ranges behind static DNAT outside Kubernetes today. It costs what the kernel
-does for free: a health and drain-aware mapping that never black-holes an
-allocation, the peer-facing address left with the relay that binds and
-advertises it, and both address families
-([`docs/adr/0019-one-address-is-never-split-across-nodes.md`](docs/adr/0019-one-address-is-never-split-across-nodes.md)).
+Turnfleet removes the load balancer instead. It runs one relay per public
+address, each owning a disjoint port range. A packet sent to `(address, port)`
+reaches the one process that owns that port. The kernel on the node that binds
+the address delivers it. A purpose-built forwarder is possible. It would read
+the destination port and steer each packet to its owning relay. Operators run
+per-pod port ranges behind static DNAT outside Kubernetes today. But it
+costs what the kernel does for free:
+
+* a health and drain-aware mapping that never black-holes an allocation;
+* the peer-facing address left with the relay that binds and advertises it;
+* both address families
+  ([`docs/adr/0019-one-address-is-never-split-across-nodes.md`](docs/adr/0019-one-address-is-never-split-across-nodes.md)).
+
 The full argument, including what a cloud load balancer can and cannot do, is in
 [`docs/capacity-model.md`](docs/capacity-model.md).
 
@@ -72,17 +74,17 @@ helm install turnfleet oci://ghcr.io/hazmi35/turnfleet-chart/turnfleet \
 ```
 
 Installed without `--set`, that chart runs the released
-`turnfleet-controller:0.3.0`, which is the image the release published, and the
-release notes carry the chart's digest plus the commands that verify it.
+`turnfleet-controller:0.3.0`, the image the release published. The release
+notes carry the chart's digest and the commands that verify it.
 `charts/turnfleet/values.yaml` lists what is configurable, including
 `--set webhook.enabled=true` for the admission webhooks on a cluster that has
 cert-manager. The chart carries the controller part only: the CRDs, the RBAC,
 the manager, the metrics Service and, when you ask for them, the webhooks.
 Relay pods never come from the chart.
 
-Upgrading is one step more than installing. Helm installs the files under
-`crds/` on the first install and never updates an existing CRD, so a release
-that changes the schema needs `make helm-crds-apply` before `helm upgrade`.
+Upgrading takes one step more than installing. Helm installs the files under
+`crds/` on the first install and never updates an existing CRD. A release that
+changes the schema therefore needs `make helm-crds-apply` before `helm upgrade`.
 
 ### From a checkout
 
@@ -99,11 +101,11 @@ make deploy             # deploy the controller (config/default: no admission we
 ```
 
 `make helm-install` is the chart path through the same cluster. It passes the
-image the Makefile just built and loaded, so it is the same dev image
-`make deploy` runs, and it renders what `config/default` renders.
+image the Makefile just built and loaded, so it uses the same dev image as
+`make deploy`. It renders what `config/default` renders.
 `make helm-lint` lints the chart, and `make helm-drift` renders the chart and
 `config/` and fails when the two stop agreeing. Run `make install` with
-`make deploy`, or `make helm-install`, never both, because Helm will not adopt
+`make deploy`, or `make helm-install`, never both: Helm will not adopt
 the objects kustomize created.
 
 ## Create a pool
@@ -145,7 +147,7 @@ kubectl --context kind-turnfleet -n default get turnpools -w
 kubectl --context kind-turnfleet -n default get cm demo-turn-uris -o jsonpath='{.data}'
 ```
 
-`spec.replicas` counts relays. For each relay the operator creates a pod named
+`spec.replicas` counts relays. For each relay the controller creates a pod named
 `<pool>-relay-<5-char hash of the relay identity>`. The pool also gets the
 coturn configuration Secret (`<pool>-relay-config`) and the `<pool>-turn-uris`
 ConfigMap, which lists the URIs of the ready, non-draining relays. The hash
@@ -165,8 +167,8 @@ bin/turnfleet-probe --uri "turn:<relay-address>:3478?transport=udp" \
 ```
 
 The probe performs a real TURN `Allocate` and asserts that the relayed address
-is the one the pool declares. To have the controller report that check instead
-of leaving it in a terminal, apply the vantage runner next to the pool
+is the one the pool declares. The controller can report that check instead of
+leaving it in a terminal. Apply the vantage runner next to the pool for that
 (`config/vantage` is written for this `demo` pool):
 
 ```sh
@@ -177,8 +179,8 @@ kubectl --context kind-turnfleet -n default get turnpool demo \
 ```
 
 The runner's pod is on the cluster's network, so this exercises the delivery
-path and the condition, not external reachability. For that, the same command
-has to run from outside the cluster
+path and the condition, not external reachability. For external reachability,
+the same command has to run from outside the cluster
 ([`docs/adr/0015-vantage-result-delivery.md`](docs/adr/0015-vantage-result-delivery.md)).
 
 `make test-e2e` runs the full suite against this cluster, including the
@@ -188,7 +190,7 @@ saturation and peer-policy cases.
 
 Capacity is ports, not processes:
 
-```
+```text
 pool capacity (allocations) = distinct relay addresses × ports per address
 ```
 
@@ -202,7 +204,7 @@ the addresses come from is the addressing mode:
 | `PodIP` | the relay pod's own address, on the default network or on a Multus attachment | one port range per address the node declares in `turnfleet.hzmi.dev/relay-pod-addresses` |
 | `PartitionedIP` | the node address, shared by `addressing.partitionedIP.relaysPerNode` relays | not at all: the slices still sum to one IP's port space, so it adds concurrency and isolation only |
 
-The mechanism is the same in every mode but `PodIP`: the relay runs with
+The mechanism is the same in every mode but `PodIP`. The relay runs with
 `hostNetwork: true`, so the kernel delivers traffic addressed to
 `(node address, port)` to the one process that owns that port. `PodIP` gives the
 relay an address of its own instead, which is what makes the mode work on a node
@@ -215,42 +217,42 @@ gains ports from a second family.
 Two things follow:
 
 * **Nothing load-balances the relay data path.** A Service has no port range
-  field, and the stock cloud load balancers are per-port or single-range, so the
-  relay range cannot travel through either. A purpose-built forwarder that maps
+  field. The stock cloud load balancers are per-port or single-range. The relay
+  range cannot travel through either. A purpose-built forwarder that maps
   each destination port to its owning relay is possible, but it puts a
-  forwarding tier in the peer's path; Turnfleet lets the node deliver
+  forwarding tier in the peer's path. Turnfleet lets the node deliver
   `(address, port)` to the owning process instead. The relay nodes' firewall
   must allow the listener ports and the relay range directly.
-* **Exhaustion is visible per relay.** The operator reads allocation counts from
-  coturn's own metrics endpoint and publishes
-  `turnfleet_relay_ports_in_use` / `turnfleet_relay_ports_total`, counts the
+* **Exhaustion is visible per relay.** The controller reads allocation counts
+  from coturn's own metrics endpoint and publishes
+  `turnfleet_relay_ports_in_use` / `turnfleet_relay_ports_total`. It counts the
   TURN `508 Insufficient Capacity` answers the probe observed in
-  `turnfleet_allocation_failures_total{code="508"}`, and raises
+  `turnfleet_allocation_failures_total{code="508"}`, and it raises
   `CapacityPressure` when a relay is genuinely full.
 
 The full model, including why an in-cluster probe can pass while external
 clients cannot connect, is in [`docs/capacity-model.md`](docs/capacity-model.md).
-What the operator deliberately does not do (including the cluster shapes
+What the controller deliberately does not do (including the cluster shapes
 `HostNetwork` cannot work on, such as nodes with no public address) is in
 [`docs/limitations.md`](docs/limitations.md).
 
 ## Scaling a pool
 
 `TURNPool` exposes the Kubernetes scale subresource (`spec.replicas` in,
-`status.readyRelays` out, `status.selector` as the relay pod set), and the port
+`status.readyRelays` out, `status.selector` as the relay pod set). The port
 space is published per relay. `config/samples/scaling-hpa.yaml` drives a pool
-from an HPA on that subresource, and `config/samples/keda/` does the same from a
-KEDA `ScaledObject`. Both trigger on ports in use per relay, never on a CPU or
-pod-level metric, because a relay is near its limit long before its process is
-busy. Pick one of the two, because KEDA's admission webhook refuses a
-`ScaledObject` for a workload an HPA already manages.
+from a HorizontalPodAutoscaler (HPA) on that subresource, and
+`config/samples/keda/` does the same from a KEDA `ScaledObject`. Both trigger on
+ports in use per relay, never on a CPU or pod-level metric. A relay is near its
+limit long before its process is busy. Pick one of the two: KEDA's admission
+webhook refuses a `ScaledObject` for a workload an HPA already manages.
 
-The caveat is the whole point of the project: **scaling does not add ports to an
-address.** A new relay is only useful where the mode has another address to
-place it on, which is the `How capacity grows` column above, and `PartitionedIP`
+The caveat is the whole point of the project: scaling does not add ports to an
+address. A new relay is only useful where the mode has another address to
+place it on. That is the `How capacity grows` column above, and `PartitionedIP`
 gains nothing at all. A scaler on a pool with nowhere left to place a relay sits
-at `maxReplicas` while the pool stays at `CapacityPressure`, so add addresses,
-not replicas. Scale-down is bounded by draining, which is why both examples slow
+at `maxReplicas`, and the pool stays at `CapacityPressure`. Add addresses, not
+replicas. Scale-down is bounded by draining, which is why both examples slow
 the scale-down path.
 
 Scaling changes the relay set, so the credential issuer must re-read
@@ -295,7 +297,7 @@ The full list, including what each omission costs operationally, is in
 | `internal/vantage` | The result a vantage runner publishes and where the controller reads it. |
 | `internal/controller`, `internal/webhook` | Reconciliation and admission. |
 | `cmd/` | `turnfleet-controller` and `turnfleet-probe`. |
-| `config/vantage` | The vantage runner the operator applies per pool and does not schedule. |
+| `config/vantage` | The vantage runner, applied per pool. The controller does not schedule it. |
 | `charts/turnfleet` | The Helm chart: the same controller `config/` deploys, with the webhooks optional. Held against `config/` by `make helm-drift`. |
 | `config/` | The kustomize manifests the chart mirrors: `config/default` (no admission webhooks) and `config/with-webhook` (cert-manager certificates). |
 | `docs/` | Architecture, capacity model, ADRs, pinned versions, known limitations, generated API reference. |
@@ -332,7 +334,7 @@ from coturn is vendored into this repository.
 
 The Go module is `github.com/Hazmi35/turnfleet` and the API group is
 `turnfleet.hzmi.dev` (version `v1alpha1`, kind `TURNPool`). The project's own
-labels, annotations and finalizers (the relay-node label, the relay-address and
-config-hash annotations, the drain finalizer) carry the `turnfleet.hzmi.dev/`
-prefix; the objects a pool owns also carry the standard `app.kubernetes.io/*`
+labels, annotations and finalizers carry the `turnfleet.hzmi.dev/` prefix: the
+relay-node label, the relay-address and config-hash annotations, and the drain
+finalizer. The objects a pool owns also carry the standard `app.kubernetes.io/*`
 labels.

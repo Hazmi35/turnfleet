@@ -7,11 +7,11 @@ relay identity. It keeps that set reachable, drained and observable.
 
 A TURN allocation is a public `(IP, port)` pair. Peer traffic sent to that pair
 must reach the exact process holding the allocation. Running N relays behind one
-load-balanced public IP cannot guarantee that: a Service or a cloud L4 load
-balancer decides per flow, and peer packets arrive from arbitrary source ports,
-so the destination port does not pick the process that holds the allocation.
+load-balanced public IP cannot guarantee that. A Service or a cloud L4 load
+balancer decides per flow, and peer packets arrive from arbitrary source ports.
+The destination port does not pick the process that holds the allocation.
 Adding replicas behind one address therefore adds processes without adding
-*relay capacity*. Every pod reports healthy, so the failure is silent. Turnfleet
+relay capacity. Every pod reports healthy, so the failure is silent. Turnfleet
 replaces that with per-relay identities: one address plus a disjoint port range,
 delivered without a load balancer. See `docs/adr/0001-addressing-modes.md` and
 `docs/adr/0003-service-port-ranges.md`.
@@ -45,18 +45,18 @@ port range directly on a node address. There is no Service, Ingress or cloud
 load balancer in the relay data path (ADR 3, ADR 4). Relays that share an address
 (PartitionedIP) each get their own listener port: `spec.listeners[].port` plus
 the relay's slot on its node. A listening socket binds once per address
-(ADR 9). `PodIP` is the one mode that does not use the host's network: its relay
+(ADR 9). `PodIP` is the one mode that does not use the host's network. Its relay
 address belongs to the pod, on the default network or on a Multus attachment.
 That is what makes the mode work on clusters whose nodes have no routable
 address of their own (ADR 18).
 
 A node with an `InternalIP` and a different `ExternalIP` is either behind 1:1 NAT
-or holds the `ExternalIP` on an interface, and only the node can tell which. The
-relay advertises the `ExternalIP` in both cases. Its pod has an init container,
-running the controller's own binary, that picks the one of two rendered
-configurations that binds an address the node holds (ADR 23). An `ExternalIPPool`
-entry states the pair itself, `address` to advertise and `bindAddress` to bind,
-so its relay has no init container (ADR 24).
+or holds the `ExternalIP` on an interface. Only the node can tell which. The
+relay advertises the `ExternalIP` in both cases. Its pod has an init container
+that runs the controller's own binary. The init container picks the one of two
+rendered configurations that binds an address the node holds (ADR 23). An
+`ExternalIPPool` entry states the pair itself, `address` to advertise and
+`bindAddress` to bind, so its relay has no init container (ADR 24).
 
 ## Components
 
@@ -73,7 +73,7 @@ so its relay has no init container (ADR 24).
 | `cmd/turnfleet-probe` | The same probe as a CLI with JSON output, so the check can run from outside the cluster. With `--uris-configmap`/`--publish-configmap` it is also the vantage runner: it probes every URI the pool publishes and writes the result where the controller reads it. |
 | `config/` | The kustomize manifests for the controller: `config/default` runs it without admission webhooks, `config/with-webhook` adds them and their cert-manager certificates. Source of truth for what the controller is deployed as. |
 | `charts/turnfleet` | The Helm chart for the same controller, for a consumer who does not want to run kustomize. It contains the CRDs, RBAC, the manager, the metrics Service and, opt-in, the webhooks. It never templates relays: relay pods come from the planner, and nothing in the relay data path goes through it. `make helm-drift` renders the chart and `config/` and fails on drift. A release publishes it as an OCI artifact, `oci://ghcr.io/hazmi35/turnfleet-chart/turnfleet`, at the release's version. It is signed keyless at its digest the way the released images are, so a consumer installs it without a checkout. |
-| `config/vantage` | The runner manifest: a CronJob, its ServiceAccount, its Role and RoleBinding. It is not part of `config/default`: a runner is per pool and the operator does not schedule it. |
+| `config/vantage` | The runner manifest: a CronJob, its ServiceAccount, its Role and RoleBinding. It is not part of `config/default`: a runner is per pool and the controller does not schedule it. |
 
 ## Reconcile flow
 
@@ -98,17 +98,17 @@ stateDiagram-v2
   to the same pod, so a controller restart or failover does not shuffle relays.
 * **Rollout.** The rendered config, the object it is read from and the
   referenced Secret are hashed into the pod's
-  `turnfleet.hzmi.dev/config-hash` annotation. A change rolls the relays
-  **one at a time**: a relay is drained, its pod is deleted and its replacement
-  is created before the next relay is drained, so only one relay's capacity
-  leaves service at a time. See `docs/adr/0021-drain-before-delete.md`.
+  `turnfleet.hzmi.dev/config-hash` annotation. A change rolls the relays one at
+  a time. A relay is drained, its pod is deleted and its replacement is created
+  before the next relay is drained. Only one relay's capacity therefore leaves
+  service at a time. See `docs/adr/0021-drain-before-delete.md`.
 * **Drain.** A pass that records a drain on a pod also removes the relay from
-  `turnURIs` and from the `<pool>-turn-uris` ConfigMap, so the relay is out of
+  `turnURIs` and from the `<pool>-turn-uris` ConfigMap. The relay is then out of
   everything a consumer reads before any later pass deletes its pod. Readiness
-  fails, the controller waits for the allocation count to reach zero or for
-  `spec.drainTimeout`, and a relay on its way out keeps the next relay from
-  being drained until its pod is gone. The finalizer `turnfleet.hzmi.dev/drain`
-  runs the same sequence for pool deletion. See
+  fails. The controller waits for the allocation count to reach zero or for
+  `spec.drainTimeout`. A draining relay keeps the next relay from being drained
+  until its pod is gone. The finalizer `turnfleet.hzmi.dev/drain` runs the same
+  sequence for pool deletion. See
   `docs/adr/0006-drain-semantics.md` and `docs/adr/0021-drain-before-delete.md`.
 * **`turnURIs`.** These list only ready, non-draining relays, mirrored into the
   `<pool>-turn-uris` ConfigMap. The credential issuer therefore hands out
@@ -139,10 +139,10 @@ stateDiagram-v2
 
 `ReachableFromVantage` is a separate condition on purpose. `Ready` and
 `ProbeSucceeded` describe what the controller sees from inside the cluster. A
-relay can be perfectly healthy there while no peer can reach it: hairpin NAT,
-a firewall in front of the relay node, or a NAT mapping that is not 1:1. The
-vantage condition reports what a runner saw and takes no part in the others. A
-passing in-cluster probe therefore cannot clear a failing observation.
+relay can be perfectly healthy there while no peer can reach it. Causes are
+hairpin NAT, a firewall in front of the relay node, or a NAT mapping that is not
+1:1. The vantage condition reports what a runner saw and takes no part in the
+others. A passing in-cluster probe therefore cannot clear a failing observation.
 
 `status.relays[]` carries the per-relay facts: `relayAddress`, `portRange`,
 `ready`, `draining`, `allocations`, `portsInUse`, `portsTotal` and
@@ -151,8 +151,8 @@ consumers compute the ratio themselves.
 
 `lastProbe` is the relay's probe outcome, not a record of the last probe. It
 changes when the relay starts or stops passing, or fails at another step
-(`reason`), so a pool whose relays keep answering the same way writes no status
-between probes.
+(`reason`). A pool whose relays keep answering the same way therefore writes no
+status between probes.
 When each probe ran and how long it took live in the controller's memory and
 in the probe metrics below. A restarted controller probes every relay with a
 ready pod in its first pass. See `docs/adr/0022-probe-status-records-outcomes.md`.
@@ -179,14 +179,14 @@ disappears. The failure counter is cumulative, so read it as a rate.
 ## Peer policy
 
 A relay must never reach in-cluster or metadata addresses unless a pool
-explicitly allows it. The default deny list (rendered as `--denied-peer-ip`)
+explicitly allows it. The default denylist (rendered as `--denied-peer-ip`)
 covers RFC 1918, RFC 6598 (CGNAT), loopback, link-local including
 `169.254.169.254`, benchmarking, multicast and the reserved ranges. It does not
 enumerate cluster networks. The controller adds to that list whatever
 `peerPolicy.deniedCIDRs` names. It also always denies two more sets of
 addresses: the pod CIDRs it observes on the relay nodes, and every CIDR passed
 on `--cluster-cidrs`. A cluster whose pod or service network is not RFC 1918 is
-still denied. `allowedCIDRs` emits `--allowed-peer-ip` entries. The deny list is
+still denied. `allowedCIDRs` emits `--allowed-peer-ip` entries. The denylist is
 what stops a relay from being turned into an SSRF pivot into the cluster (see
 the e2e peer-policy case).
 

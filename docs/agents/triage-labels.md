@@ -6,7 +6,7 @@ The skills use five canonical triage roles. This file maps each role to the labe
 |---|---|---|
 | `needs-triage` | `needs-triage` | Maintainer needs to evaluate this issue |
 | `needs-info` | `needs-info` | Waiting on reporter for more information |
-| `ready-for-agent` | `ready-for-agent` | Fully specified, ready for an AFK agent |
+| `ready-for-agent` | `ready-for-agent` | Fully specified, ready for an agent to take without a human (AFK, away from keyboard) |
 | `ready-for-human` | `ready-for-human` | Requires human implementation |
 | `wontfix` | `wontfix` | Will not be actioned |
 
@@ -29,4 +29,4 @@ Work that is planned but not scheduled also carries the `roadmap` label and exac
 | `area:observability` | Metrics, probes and external vantage points. |
 | `area:docs` | Examples and documentation deliverables. |
 
-An issue without `roadmap` is still work in the tracker: the label marks what came out of the retired next-steps list, not the only work worth doing. Add a new `area:*` string only when no row above covers that family of work, and record the row here in the same change.
+An issue without `roadmap` is still work in the tracker. The label marks what came out of the retired next-steps list, not the only work worth doing. Add a new `area:*` string only when no row above covers that family of work, and record the row here in the same change.
