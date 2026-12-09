@@ -39,7 +39,7 @@ KIND_IMAGE ?= kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a2659
 # the validating webhook and covered by the webhook envtest suite.
 COTURN_IMAGE ?= coturn/coturn:4.19.2-r0
 COTURN_IMAGE_DIGEST ?= sha256:ccdbc51e6f072130b0fc9eebda21f8d026d0a25581746c52557e887818011a3f
-GO_IMAGE ?= golang:1.27.4-bookworm@sha256:ce59b41415e2524ae99926fe1f37ce48ba8c194dcbd2a56a65436cdcefa2bd34
+GO_IMAGE ?= golang:1.27.5-bookworm@sha256:d4287285014a0f2664e06158c254c19ac707abbdc2120e66cf6a5b6b6d29ed8f
 RUNTIME_IMAGE ?= gcr.io/distroless/static-debian12:nonroot@sha256:afa5c872c891853ca7fcf1f12c3edb23f7eeef36189728842dd51042ff57f7ab
 # Multus and the reference CNI plugins give the kind cluster the secondary
 # interface a PodIP relay is attached to (`make kind-up`, docs/versions.md).
